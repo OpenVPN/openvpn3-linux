@@ -89,14 +89,16 @@ class DBusLogger
             {
                 logger->Log(Events::Log(log_group,
                                         LogCategory::DEBUG,
-                                        "[" + prefix + "] " + l).KeepNL());
+                                        "[" + prefix + "] " + l)
+                                .KeepNL());
             }
             else
             {
                 logger->Log(Events::Log(log_group,
                                         LogCategory::DEBUG,
-                                        session_token,
-                                        "[" + prefix + "] " + l).KeepNL());
+                                        "[" + prefix + "] " + l)
+                                .KeepNL()
+                                .SetToken(session_token));
             }
         }
         catch (const DBus::Signals::Exception &)

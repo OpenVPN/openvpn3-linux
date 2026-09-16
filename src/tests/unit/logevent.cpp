@@ -82,7 +82,10 @@ TEST(LogEvent, reset)
 
 TEST(LogEvent, init_with_session_token)
 {
-    Events::Log ev(LogGroup::LOGGER, LogCategory::INFO, "session_token_value", "Log message");
+    auto ev = Events::Log(LogGroup::LOGGER,
+                          LogCategory::INFO,
+                          "Log message")
+                  .SetToken("session_token_value");
     std::string res = test_empty(ev, false);
     ASSERT_TRUE(res.empty()) << res;
     ASSERT_EQ(ev.format, Events::Log::Format::SESSION_TOKEN);
@@ -91,7 +94,10 @@ TEST(LogEvent, init_with_session_token)
 
 TEST(LogEvent, reset_with_session_token)
 {
-    Events::Log ev(LogGroup::LOGGER, LogCategory::INFO, "session_token_value", "Log message");
+    auto ev = Events::Log(LogGroup::LOGGER,
+                          LogCategory::INFO,
+                          "Log message")
+                  .SetToken("session_token_value");
     ev.reset();
     std::string res = test_empty(ev, true);
     ASSERT_TRUE(res.empty()) << res;
@@ -144,7 +150,6 @@ TEST(LogEvent, str_keepnl)
 
     std::string test_str = ev_keepnl;
     EXPECT_EQ(test_str, chk_indent) << "FAILED: std::string Event::Log::operator()";
-
 }
 
 
@@ -331,7 +336,10 @@ TEST(LogEvent, parse_gvariant_tuple_session_token)
 
 TEST(LogEvent, GetVariantTuple_session_token)
 {
-    Events::Log reverse(LogGroup::BACKENDSTART, LogCategory::WARN, "YetAnotherSessionToken", "Yet another test");
+    auto reverse = Events::Log(LogGroup::BACKENDSTART,
+                               LogCategory::WARN,
+                               "Yet another test")
+                       .SetToken("YetAnotherSessionToken");
     GVariant *revparse = reverse.GetGVariantTuple();
 
     auto grp = glib2::Value::Extract<LogGroup>(revparse, 0);
@@ -349,7 +357,10 @@ TEST(LogEvent, GetVariantTuple_session_token)
 
 TEST(LogEvent, GetVariantDict_session_token)
 {
-    Events::Log dicttest(LogGroup::CLIENT, LogCategory::ERROR, "MoarSessionTokens", "Moar testing is needed");
+    auto dicttest = Events::Log(LogGroup::CLIENT,
+                                LogCategory::ERROR,
+                                "Moar testing is needed")
+                        .SetToken("MoarSessionTokens");
     GVariant *revparse = dicttest.GetGVariantDict();
 
     // Reuse the parser in LogEvent.  As that has already passed the
@@ -483,7 +494,7 @@ TEST(LogEvent, group_category_string_parser)
             std::string msg2 = "Message with session token";
             std::string sesstok = "SESSION_TOKEN";
             auto ev2 = Events::ParseLog(LogGroup_str[g], LogCategory_str[c], sesstok, msg2);
-            Events::Log chk_ev2((LogGroup)g, (LogCategory)c, sesstok, msg2);
+            auto chk_ev2 = Events::Log((LogGroup)g, (LogCategory)c, msg2).SetToken(sesstok);
             std::string res2 = test_compare(ev2, chk_ev2, true);
             EXPECT_TRUE(res2.empty()) << res2;
         }

@@ -60,39 +60,33 @@ Log::Log(LogGroup grp,
     format = Format::NORMAL;
 }
 
-
 Log::Log(LogGroup grp,
          LogCategory ctg,
-         const std::string &session_token,
-         const std::string &msg)
-    : group(grp), category(ctg),
-      session_token(session_token),
-      message_(msg)
-{
-    format = Format::SESSION_TOKEN;
-}
-
-
-Log::Log(LogGroup grp,
-         LogCategory ctg,
-         const char *session_token,
          const char *msg)
     : group(grp), category(ctg),
-      session_token(session_token),
       message_(msg)
 {
-    format = Format::SESSION_TOKEN;
+    format = Format::NORMAL;
 }
 
 
-Log::Log(const Log &logev, const std::string &session_token)
+
+Log::Log(const Log &logev)
     : group(logev.group), category(logev.category),
-      session_token(session_token),
+      session_token(logev.session_token),
       message_(logev.message_)
 {
-    format = Format::SESSION_TOKEN;
+    format = logev.format;
     keep_nl_ = logev.keep_nl_;
     indent_ = logev.indent_;
+}
+
+
+Log &Log::SetToken(const std::string &session_tok)
+{
+    session_token = session_tok;
+    format = Format::SESSION_TOKEN;
+    return *this;
 }
 
 
@@ -339,7 +333,7 @@ Log parse_dict(GVariant *logevent)
     {
         auto session_token = glib2::Dict::Lookup<std::string>(logevent,
                                                               "log_session_token");
-        return Log(group, category, session_token, message).KeepNL();
+        return Log(group, category, message).KeepNL().SetToken(session_token);
     }
     catch (const glib2::Utils::Exception &)
     {
@@ -367,23 +361,29 @@ Log parse_dict(GVariant *logevent)
  */
 Log parse_tuple(GVariant *logevent, bool with_session_token)
 {
+    std::string message;
+    std::string session_token;
     if (!with_session_token)
     {
         glib2::Utils::checkParams(__func__, logevent, "(uus)", 3);
-        auto group = glib2::Value::Extract<LogGroup>(logevent, 0);
-        auto category = glib2::Value::Extract<LogCategory>(logevent, 1);
-        auto message = glib2::Value::Extract<std::string>(logevent, 2);
-        return Log(group, category, message).KeepNL();
+        message = glib2::Value::Extract<std::string>(logevent, 2); // NOTE: field #2
     }
     else
     {
         glib2::Utils::checkParams(__func__, logevent, "(uuss)", 4);
-        auto group = glib2::Value::Extract<LogGroup>(logevent, 0);
-        auto category = glib2::Value::Extract<LogCategory>(logevent, 1);
-        auto session_token = glib2::Value::Extract<std::string>(logevent, 2);
-        auto message = glib2::Value::Extract<std::string>(logevent, 3);
-        return Log(group, category, session_token, message).KeepNL();
+        session_token = glib2::Value::Extract<std::string>(logevent, 2);
+        message = glib2::Value::Extract<std::string>(logevent, 3); // NOTE: field #3
     }
+
+    auto group = glib2::Value::Extract<LogGroup>(logevent, 0);
+    auto category = glib2::Value::Extract<LogCategory>(logevent, 1);
+    auto ret = Log(group, category, message).KeepNL();
+
+    if (with_session_token)
+    {
+        ret.SetToken(session_token);
+    }
+    return ret;
 }
 
 
@@ -399,7 +399,7 @@ Log ParseLog(const std::string &grp_s,
     auto [grp, ctg] = parse_group_category(grp_s, ctg_s);
     return sess_token.empty()
                ? Log(grp, ctg, msg)
-               : Log(grp, ctg, sess_token, msg);
+               : Log(grp, ctg, msg).SetToken(sess_token);
 }
 
 

@@ -41,12 +41,12 @@ struct Log
     static DBus::Signals::SignalArgList SignalDeclaration(bool with_session_token = false) noexcept;
 
     /**
-     *  Initializes an empty LogEvent struct.
+     *  Initializes an empty Events::Log object.
      */
     Log();
 
     /**
-     *  Initialize the LogEvent object with the provided details.
+     *  Initialize the Events::Log object with the provided details.
      *  The message is stored as-is; use KeepNL() to preserve newlines
      *  in str() output, otherwise newlines are filtered.
      *
@@ -59,36 +59,19 @@ struct Log
         const std::string &msg);
 
     /**
-     *  Initialize the LogEvent object with session token and message.
+     *  Initialize the Events::Log object with the provided details.
      *  The message is stored as-is; use KeepNL() to preserve newlines
      *  in str() output, otherwise newlines are filtered.
      *
-     * @param grp            LogGroup value to use.
-     * @param ctg            LogCategory value to use.
-     * @param session_token  std::string containing the session token.
-     * @param msg            std::string containing the log message to use.
+     * @param grp  LogGroup value to use.
+     * @param ctg  LogCategory value to use.
+     * @param msg  char * containing the log message to use.
      */
     Log(LogGroup grp,
         LogCategory ctg,
-        const std::string &session_token,
-        const std::string &msg);
-
-    /**
-     *  Initialize the LogEvent object with session token and message.
-     *  The message is stored as-is; use KeepNL() to preserve newlines
-     *  in str() output, otherwise newlines are filtered.
-     *
-     * @param grp            LogGroup value to use.
-     * @param ctg            LogCategory value to use.
-     * @param session_token  char * containing the session token.
-     * @param msg            char * containing the log message to use.
-     */
-    Log(LogGroup grp,
-        LogCategory ctg,
-        const char *session_token,
         const char *msg);
 
-    Log(const Log &logev, const std::string &session_token);
+    Log(const Log &logev);
 
     /**
      *  Preserve newline characters when str() formats the log message.
@@ -108,6 +91,19 @@ struct Log
      * @return std::string
      */
     std::string GetMessage() const;
+
+
+    /**
+     *  Attach a session token to the log event
+     *
+     *  This changes the log output to include the session token.
+     *  Session token is retained by the copy constructor.
+     *
+     * @param session_token  std::string containing the session token.
+     *
+     * @return Reference to this object, for call chaining.
+     */
+    Log &SetToken(const std::string &session_token);
 
     /**
      *  Remove the session token from the current log event

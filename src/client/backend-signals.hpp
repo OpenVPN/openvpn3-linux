@@ -169,7 +169,7 @@ class BackendSignals : public LogSender
     void Log(const Events::Log &logev, bool no_duplicates = false) final
     {
         // Attach the session token value to the log event
-        Events::Log l(logev, session_token);
+        auto l = Events::Log(logev).SetToken(session_token);
         LogSender::Log(l, no_duplicates);
     }
 
