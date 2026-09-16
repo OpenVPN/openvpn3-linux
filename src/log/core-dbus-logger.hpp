@@ -24,6 +24,21 @@
 
 /**
  *  OpenVPN 3 Linux logging implementation for OpenVPN 3 Core library
+ *
+ *  The OpenVPN 3 Core Library uses the OPENVPN_LOG() group
+ *  of logging macros internally.  These log events typically
+ *  ends up in stdout.
+ *
+ *  This provides a replacement infrastructure which replaces the
+ *  OPENVPN_LOG() group of macros to pass all the log events
+ *  via the CoreLog implementation.
+ *
+ *  If the CoreLog has been initialised with a D-Bus connection
+ *  or passing an existing LogSender object, all logging will go
+ *  end up in the net.openvpn.v3.log D-Bus service.
+ *
+ *  Otherwise, there is a fallback approach which will do the
+ *  logging to stdout.
  */
 namespace CoreLog {
 

@@ -62,7 +62,7 @@ class DBusLogger
      *  Initializes the Core library D-Bus logging using an existing
      *  LogSender object
      *
-     * @param
+     * @param log_obj   LogSender object to use for logging events from Core library
      */
     [[nodiscard]] static DBusLogger::Ptr Create(LogSender::Ptr log_obj)
     {
