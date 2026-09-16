@@ -14,6 +14,7 @@
  *         the D-Bus logging infrastructure in the Linux client
  */
 
+#include <fmt/printf.h>
 #include <gdbuspp/connection.hpp>
 #include <gdbuspp/proxy/utils.hpp>
 #include <gdbuspp/signals/group.hpp>
@@ -89,22 +90,27 @@ class DBusLogger
             {
                 logger->Log(Events::Log(log_group,
                                         LogCategory::DEBUG,
-                                        "[" + prefix + "] " + l)
+                                        fmt::format(FMT_COMPILE("[{}] {}"),
+                                                    prefix,
+                                                    l))
                                 .KeepNL());
             }
             else
             {
                 logger->Log(Events::Log(log_group,
                                         LogCategory::DEBUG,
-                                        "[" + prefix + "] " + l)
+                                        fmt::format(FMT_COMPILE("[{}] {}"),
+                                                    prefix,
+                                                    l))
                                 .KeepNL()
                                 .SetToken(session_token));
             }
         }
         catch (const DBus::Signals::Exception &)
         {
-            std::cout << "{ERROR: D-Bus Signal Sending Failed} "
-                      << "[" << prefix << "] " << l << std::endl;
+            fmt::print(FMT_COMPILE("{{ERROR: D-Bus Signal Sending Failed}} [{}] {}\n"),
+                       prefix,
+                       l);
         }
     }
 
@@ -182,8 +188,8 @@ void SetLogLevel(const uint8_t log_level)
     }
     else
     {
-        std::cout << "[CoreLog (fallback)]  No D-Bus logger initialized, "
-                  << "ignoring SetLogLevel" << std::endl;
+        fmt::println("[CoreLog (fallback)]  No D-Bus logger initialized, "
+                     "ignoring SetLogLevel");
     }
 }
 
@@ -192,13 +198,11 @@ void ___core_log(const std::string &prefix, const std::string &logmsg)
 {
     if (___globalLog)
     {
-        std::ostringstream ls;
-        ls << logmsg;
-        ___globalLog->log(prefix, ls.str());
+        ___globalLog->log(prefix, logmsg);
     }
     else
     {
-        std::cout << "[" << prefix << " (fallback)] " << logmsg << std::endl;
+        fmt::print(FMT_COMPILE("[{} (fallback)] {}\n"), prefix, logmsg);
     }
 }
 
