@@ -197,9 +197,8 @@ std::string Log::GetLogGroupStr() const
 {
     if ((uint8_t)group >= LogGroupCount)
     {
-        return std::string("[group:"
-                           + std::to_string(static_cast<uint8_t>(group))
-                           + "]");
+        return fmt::format(FMT_COMPILE("[group:{}]"),
+                           static_cast<uint8_t>(group));
     }
     return LogGroup_str[(uint8_t)group];
 }
@@ -209,7 +208,8 @@ std::string Log::GetLogCategoryStr() const
 {
     if ((uint8_t)category > 8)
     {
-        return std::string("[category:" + std::to_string((uint8_t)category) + "]");
+        return fmt::format(FMT_COMPILE("[category:{}]"),
+                           static_cast<uint8_t>(category));
     }
     return LogCategory_str[(uint8_t)category];
 }
