@@ -40,13 +40,15 @@ std::string test_empty(const Events::Log &ev, const bool expect)
          && ev.empty(true));
     if (expect != r)
     {
-        return std::string("test_empty() - Member check:  ")
-               + "(" + std::to_string((unsigned)ev.group) + ", "
-               + std::to_string((unsigned)ev.category) + "', "
-               + "'" + ev.GetMessage() + "', "
-               + "message.size=" + std::to_string(ev.GetMessage().size()) + ") ..."
-               + " is " + (r ? "EMPTY" : "NON-EMPTY")
-               + " [expected: " + (expect ? "EMPTY" : "NON-EMPTY") + "]";
+        return fmt::format(FMT_COMPILE("test_empty() - Member check:  "
+                                       "({}, {}, '{}', message.size={}) "
+                                       "... is {} [expected: {}]"),
+                           static_cast<uint8_t>(ev.group),
+                           static_cast<uint8_t>(ev.category),
+                           ev.GetMessage(),
+                           ev.GetMessage().size(),
+                           (r ? "EMPTY" : "NON-EMPTY"),
+                           (expect ? "EMPTY" : "NON-EMPTY"));
     }
     return "";
 };
@@ -384,13 +386,14 @@ std::string test_compare(const Events::Log &lhs, const Events::Log &rhs, const b
               && lhs.GetMessage() == rhs.GetMessage());
     if (r != expect)
     {
-        std::stringstream err;
-        err << "LogEvent compare check FAIL: "
-            << "{" << lhs << "} == {" << rhs << "} returned "
-            << (r ? "true" : "false")
-            << " - expected: "
-            << (expect ? "true" : "false");
-        return err.str();
+        return fmt::format(
+            FMT_COMPILE(
+                "Events::Log compare check FAIL: "
+                "{{{}}} == {{{}}} returned {} - expected {}"),
+            lhs,
+            rhs,
+            r,
+            expect);
     }
 
     r = (lhs.group != rhs.group
@@ -399,13 +402,14 @@ std::string test_compare(const Events::Log &lhs, const Events::Log &rhs, const b
          || lhs.GetMessage() != rhs.GetMessage());
     if (r == expect)
     {
-        std::stringstream err;
-        err << "Negative LogEvent compare check FAIL: "
-            << "{" << lhs << "} == {" << rhs << "} returned "
-            << (r ? "true" : "false")
-            << " - expected: "
-            << (expect ? "true" : "false");
-        return err.str();
+        return fmt::format(
+            FMT_COMPILE(
+                "Negative LogEvent compare check FAIL: "
+                "{{{}}} == {{{}}} returned {} - expected {}"),
+            lhs,
+            rhs,
+            r,
+            expect);
     }
     return "";
 }
@@ -603,26 +607,26 @@ TEST(LogEvent, stringstream_grp_ctg_limits)
             msg << ev;
 
             // Construct expected string manually
-            std::stringstream chk;
+            std::string chk;
             if (LogGroup::UNDEFINED != (LogGroup)g)
             {
-                chk << (g < LogGroupCount ? LogGroup_str[g] : "[group:10]");
+                chk += (g < LogGroupCount ? LogGroup_str[g] : "[group:10]");
             }
             if (LogCategory::UNDEFINED != (LogCategory)c)
             {
                 if (LogGroup::UNDEFINED != (LogGroup)g)
                 {
-                    chk << " ";
+                    chk += " ";
                 }
-                chk << (c < 9 ? LogCategory_str[c] : "[category:9]");
+                chk += (c < 9 ? LogCategory_str[c] : "[category:9]");
             }
             if (LogGroup::UNDEFINED != (LogGroup)g
                 || LogCategory::UNDEFINED != (LogCategory)c)
             {
-                chk << ": ";
+                chk += ": ";
             }
-            chk << "some message string";
-            EXPECT_EQ(ev.str(), chk.str());
+            chk += "some message string";
+            EXPECT_EQ(ev.str(), chk);
         }
     }
 }
