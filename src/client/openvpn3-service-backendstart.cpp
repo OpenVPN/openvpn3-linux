@@ -88,7 +88,7 @@ class BackendStarterSignals : public LogSender
      *
      * @param msg  Message to sent to the log subscribers
      */
-    void LogFATAL(const std::string &msg)
+    void LogFATAL(const std::string &msg) override
     {
         Log(Events::Log(log_group, LogCategory::FATAL, msg));
         StatusChange(Events::Status(StatusMajor::SESSION,

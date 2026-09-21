@@ -41,13 +41,20 @@ class NetCfgSignals : public LogSender
     /**
      * Sends a FATAL log messages and kills itself
      *
-     * @param Log message to send to the log subscribers
+     * @param msg  Message to send to the log subscribers
      */
     void LogFATAL(const std::string &msg) override;
 
     void Debug(const std::string &msg) override;
 
     void DebugDevice(const std::string &dev, const std::string &msg);
+    template <typename... Args>
+        requires(sizeof...(Args) >= 1)
+    void DebugDevice(const std::string &dev, fmt::format_string<Args...> fmtstr, Args &&...args)
+    {
+        DebugDevice(dev, fmt::vformat(fmtstr, fmt::make_format_args(args...)));
+    }
+
 
     void AddSubscriptionList(NetCfgSubscriptions::Ptr subs);
 

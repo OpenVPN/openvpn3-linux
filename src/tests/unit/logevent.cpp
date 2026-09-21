@@ -72,6 +72,29 @@ TEST(LogEvent, init_with_value_1)
 }
 
 
+TEST(LogEvent, init_with_format_args)
+{
+    Events::Log ev(LogGroup::LOGGER,
+                   LogCategory::DEBUG,
+                   "Formatted {} message, code={}",
+                   "test",
+                   42);
+    std::string res = test_empty(ev, false);
+    ASSERT_TRUE(res.empty()) << res;
+    ASSERT_EQ(ev.format, Events::Log::Format::NORMAL);
+    ASSERT_EQ(ev.GetMessage(), "Formatted test message, code=42");
+}
+
+
+TEST(LogEvent, init_with_format_no_args_uses_literal)
+{
+    // A plain string with no extra arguments must not be treated as a
+    // format string; braces in the message should be preserved as-is.
+    Events::Log ev(LogGroup::LOGGER, LogCategory::DEBUG, "Literal {} braces");
+    ASSERT_EQ(ev.GetMessage(), "Literal {} braces");
+}
+
+
 TEST(LogEvent, reset)
 {
     Events::Log ev(LogGroup::LOGGER, LogCategory::DEBUG, "Test LogEvent");

@@ -177,7 +177,7 @@ class BackendSignals : public LogSender
     /**
      * Sends a FATAL log messages and kills itself
      *
-     * @param Log message to send to the log subscribers
+     * @param msg  Message to send to the log subscribers
      */
     void LogFATAL(const std::string &msg) override
     {

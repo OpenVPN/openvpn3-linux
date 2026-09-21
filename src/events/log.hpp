@@ -17,6 +17,8 @@
 #include <algorithm>
 #include <iomanip>
 #include <string>
+#include <utility>
+#include <fmt/format.h>
 #include <fmt/ostream.h>
 #include <gdbuspp/signals/group.hpp>
 
@@ -70,6 +72,51 @@ struct Log
     Log(LogGroup grp,
         LogCategory ctg,
         const char *msg);
+
+    /**
+     *  Initialize the Events::Log object from an already type-erased
+     *  fmt::format_args, using fmt::vformat() to build the message.
+     *
+     *  This is the non-template counterpart to the fmt::format_string
+     *  constructor below - useful for callers that already received a
+     *  (fmt::string_view, fmt::format_args) pair from their own
+     *  caller and simply want to forward it on, without needing to
+     *  call fmt::vformat() themselves or re-introduce a template.
+     *
+     * @param grp     LogGroup value to use.
+     * @param ctg     LogCategory value to use.
+     * @param fmtstr  Plain message, or fmt::format() compatible format string.
+     * @param args    Type-erased arguments used to populate fmtstr, if any.
+     */
+    Log(LogGroup grp,
+        LogCategory ctg,
+        fmt::string_view fmtstr,
+        fmt::format_args args);
+
+    /**
+     *  Initialize the Events::Log object using a fmt::format() styled
+     *  format string and arguments.
+     *
+     *  This overload only participates in overload resolution when at
+     *  least one formatting argument is provided; plain messages (with
+     *  no extra arguments) continue to use the std::string/char*
+     *  constructors above, avoiding any need to escape literal '{' or
+     *  '}' characters in ordinary log messages.
+     *
+     * @param grp     LogGroup value to use.
+     * @param ctg     LogCategory value to use.
+     * @param fmtstr  fmt::format() compatible format string.
+     * @param args    Arguments used to populate the format string.
+     */
+    template <typename... Args>
+        requires(sizeof...(Args) >= 1)
+    Log(LogGroup grp,
+        LogCategory ctg,
+        fmt::format_string<Args...> fmtstr,
+        Args &&...args)
+        : Log(grp, ctg, fmt::vformat(fmtstr, fmt::make_format_args(args...)))
+    {
+    }
 
     Log(const Log &logev);
 

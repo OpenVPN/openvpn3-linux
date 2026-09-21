@@ -53,12 +53,6 @@ const LogGroup LogSender::GetLogGroup() const
 }
 
 
-Events::Log LogSender::NewEvent(LogCategory catg, const std::string &msg)
-{
-    return Events::Log(log_group, catg, msg);
-}
-
-
 void LogSender::Log(const Events::Log &logev, bool no_duplicates)
 {
     // Don't log an empty messages or if log level filtering allows it
@@ -89,10 +83,23 @@ void LogSender::Log(const Events::Log &logev, bool no_duplicates)
 }
 
 
+Events::Log LogSender::NewEvent(LogCategory catg, const std::string &msg)
+{
+    return Events::Log(log_group, catg, msg);
+}
+
+
+Events::Log LogSender::NewEvent(LogCategory catg, const char *msg)
+{
+    return Events::Log(log_group, catg, msg);
+}
+
+
 void LogSender::Debug(const std::string &msg)
 {
     Log(Events::Log(log_group, LogCategory::DEBUG, msg));
 }
+
 
 void LogSender::Debug_wnl(const std::string &msg)
 {

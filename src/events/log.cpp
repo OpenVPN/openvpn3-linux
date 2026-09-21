@@ -60,6 +60,7 @@ Log::Log(LogGroup grp,
     format = Format::NORMAL;
 }
 
+
 Log::Log(LogGroup grp,
          LogCategory ctg,
          const char *msg)
@@ -70,15 +71,27 @@ Log::Log(LogGroup grp,
 }
 
 
+Log::Log(LogGroup grp,
+         LogCategory ctg,
+         fmt::string_view fmtstr,
+         fmt::format_args args)
+    : Log(grp, ctg, fmt::vformat(fmtstr, args))
+{
+}
+
+
 
 Log::Log(const Log &logev)
-    : group(logev.group), category(logev.category),
+    : group(logev.group),
+      category(logev.category),
       session_token(logev.session_token),
+      sender(logev.sender),
+      logtag(logev.logtag),
+      format(logev.format),
+      keep_nl_(logev.keep_nl_),
+      indent_(logev.indent_),
       message_(logev.message_)
 {
-    format = logev.format;
-    keep_nl_ = logev.keep_nl_;
-    indent_ = logev.indent_;
 }
 
 

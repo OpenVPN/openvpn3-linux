@@ -12,6 +12,7 @@
  * @brief  Implementation of the NetCfgSignals class
  */
 
+#include <fmt/printf.h>
 #include <signal.h>
 #include <sstream>
 #include <gdbuspp/connection.hpp>
@@ -67,18 +68,17 @@ void NetCfgSignals::Debug(const std::string &msg)
     }
     catch (const DBus::Signals::Exception &excp)
     {
-        std::cerr << "NetCfgSignals::Debug EXCEPTION: " << excp.what()
-                  << std::endl
-                  << "Message: " << msg << std::endl;
+        fmt::print(stderr,
+                   "NetCfgSignals::Debug EXCEPTION: {}\n Message: {}\n",
+                   excp.what(),
+                   msg);
     }
 }
 
 
 void NetCfgSignals::DebugDevice(const std::string &dev, const std::string &msg)
 {
-    std::stringstream m;
-    m << "[" << dev << "] " << msg;
-    Debug(m.str());
+    Debug(fmt::format(FMT_COMPILE("[{}] {}"), dev, msg));
 }
 
 
