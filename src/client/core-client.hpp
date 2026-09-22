@@ -383,19 +383,14 @@ class CoreVPNClient : public CLIENTBASECLASS
         else if ("AUTH_PENDING" == ev.name)
         {
             auth_pending_timeout = 3600; // Default: 1 hour timeout
-            std::stringstream evinf;
-            evinf << ev.info;
-            std::string tok = {};
-            bool timeout_found = false;
-            while (std::getline(evinf, tok, ' '))
+
+            std::size_t timeout_pos = ev.info.find("timeout");
+            if (timeout_pos != std::string::npos)
             {
-                if (!timeout_found && "timeout" == tok)
+                std::size_t val_pos = ev.info.find_first_not_of(' ', timeout_pos + 7);
+                if (val_pos != std::string::npos)
                 {
-                    timeout_found = true;
-                }
-                else if (timeout_found)
-                {
-                    auth_pending_timeout = std::atoi(tok.c_str());
+                    auth_pending_timeout = std::atoi(ev.info.c_str() + val_pos);
                 }
             }
 
