@@ -21,7 +21,6 @@
  *         starts also runs with the appropriate privileges.
  */
 
-#include <iostream>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <gdbuspp/connection.hpp>
@@ -197,8 +196,7 @@ class BackendStarterHandler : public DBus::Object::Base
         // the same UID as this process is running from; which is defined
         // in the service autostart configuration.
         uid_t caller = creds->GetUID(authzreq->caller);
-        be_signals->Debug("Authorize: caller UID:" + std::to_string(caller)
-                          + " process UID: " + std::to_string(process_uid));
+        be_signals->Debug("Authorize: caller UID: {} process UID: {}", caller, process_uid);
         return (caller == process_uid);
     }
 
@@ -251,15 +249,15 @@ class BackendStarterHandler : public DBus::Object::Base
             args[i++] = nullptr;
 
 #ifdef OPENVPN_DEBUG
-            std::cerr << "[openvpn3-service-backend] {" << getpid() << "} "
-                      << "Command line to be started: ";
-            for (unsigned int j = 0; j < i; j++)
+            setbuf(stdout, nullptr);
+            fmt::print(stderr, "[openvpn3-service-backend] {{{}}} Command line to be started: ", getpid());
+
+            for (unsigned int j = 0; j < i-1; j++)
             {
-                std::cerr << args[j] << " ";
+                fmt::print(stderr, "{} ", (args[j] ? args[j] : "{nullptr}"));
             }
-            std::cerr << std::endl
-                      << std::endl
-                      << std::flush;
+            fmt::print("\n\n");
+
 
             if (client_envvars.size() > 0)
             {
@@ -278,8 +276,7 @@ class BackendStarterHandler : public DBus::Object::Base
 
                 for (unsigned int j = 0; j < idx; j++)
                 {
-                    std::cerr << "[ENV]: " << env[j] << "\n"
-                              << std::flush;
+                    fmt::print(stderr, "[ENV]: {}\n", env[j]);
                 }
             }
 #endif
@@ -288,32 +285,28 @@ class BackendStarterHandler : public DBus::Object::Base
 
             // If execve() succeedes, the line below will not be executed
             // at all.  So if we come here, there must be an error.
-            std::cerr << "** Error starting " << args[0] << ": "
-                      << strerror(errno) << std::endl;
+            fmt::print(stderr, "** Error starting {}: {}\n", args[0], strerror(errno));
         }
         else if (backend_pid > 0)
         {
             // Parent
-            std::stringstream cmdline;
-            cmdline << "Command line used {" << getpid() << "}: ";
+            std::string cmdline = fmt::format("Command line used {{{}}}: ",  getpid());
             for (auto const &c : client_args)
             {
-                cmdline << c << " ";
+                cmdline.append(fmt::format("{} ", c));
             }
-            cmdline << token;
-            be_signals->LogVerb2(cmdline.str());
+            cmdline.append(token);
+            be_signals->LogVerb2(cmdline);
 
             // Wait for the child process to exit, as the client process will fork again
             int rc = -1;
             int w = waitpid(backend_pid, &rc, 0);
             if (-1 == w)
             {
-                std::stringstream msg;
-                msg << "Child process (" << token
-                    << ") - pid " << backend_pid
-                    << " failed to start as expected (exit code: "
-                    << std::to_string(rc) << ")";
-                be_signals->LogError(msg.str());
+                be_signals->LogError("Child process ({}) - pid {} failed to start as expected (exit code: {})",
+                                     token,
+                                     backend_pid,
+                                     rc);
                 return -1;
             }
             return backend_pid;
@@ -353,8 +346,7 @@ class BackendStarterSrv : public DBus::Service
         }
         catch (const DBus::Exception &excp)
         {
-            std::cerr << "[EXCEPTION] ~BackendStarterSrv(): "
-                      << excp.what() << std::endl;
+            fmt::print(stderr, "[EXCEPTION] ~BackendStarterSrv(): {}\n", excp.what());
         }
     }
 
@@ -397,7 +389,7 @@ class BackendStarterSrv : public DBus::Service
 
 int backend_starter(ParsedArgs::Ptr args)
 {
-    std::cout << get_program_version(args->GetArgv0()) << std::endl;
+    fmt::println("{}", get_program_version(args->GetArgv0()));
 
     std::vector<std::string> client_args;
 #ifdef OPENVPN_DEBUG
@@ -472,11 +464,11 @@ int backend_starter(ParsedArgs::Ptr args)
 #ifdef OPENVPN_DEBUG
     if (idle_wait_sec > 0)
     {
-        std::cout << "Idle exit set to " << idle_wait_sec << " seconds" << std::endl;
+        fmt::println("Idle exit set to {} seconds", idle_wait_sec);
     }
     else
     {
-        std::cout << "Idle exit is disabled" << std::endl;
+        fmt::println("Idle exit is disabled");
     }
 
     if (args->Present("client-setenv"))
@@ -558,13 +550,13 @@ int main(int argc, char **argv)
     }
     catch (const LogServiceProxyException &excp)
     {
-        std::cout << "** ERROR ** " << excp.what() << std::endl;
-        std::cout << "            " << excp.debug_details() << std::endl;
+        fmt::print("** ERROR ** {}\n",
+                   "            {}\n", excp.what(), excp.debug_details());
         return 2;
     }
     catch (CommandException &excp)
     {
-        std::cout << excp.what() << std::endl;
+        fmt::println("{}", excp.what());
         return 2;
     }
 }

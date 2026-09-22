@@ -21,7 +21,6 @@
 
 #include "build-config.h"
 
-#include <iostream>
 #include <string>
 #include <thread>
 #include <mutex>
@@ -198,8 +197,8 @@ class CoreVPNClient : public CLIENTBASECLASS
         catch (const DevPosture::Proxy::Exception &excp)
         {
             devposture.reset();
-            signal_->LogError("Failed enabling enterprise profile features: "
-                              + std::string(excp.what()));
+            signal_->LogError("Failed enabling enterprise profile features: {}",
+                              excp.what());
         }
     }
 
@@ -285,7 +284,8 @@ class CoreVPNClient : public CLIENTBASECLASS
 
     void SendAuthPendingResponse(const std::string &value)
     {
-        post_cc_msg("CR_RESPONSE," + base64->encode(value));
+        post_cc_msg(fmt::format(FMT_COMPILE("CR_RESPONSE,{}"),
+                                base64->encode(value)));
     }
 
 
@@ -333,15 +333,16 @@ class CoreVPNClient : public CLIENTBASECLASS
         evntcount++;
 
 #ifdef DEBUG_CORE_EVENTS
-        std::stringstream entry;
-        entry << " EVENT [" << evntcount << "][name=" << ev.name << "]: " << ev.info;
-        signals->Debug_wnl(entry.str());
+        signals->Debug_wnl("EVENT [{}][name={:?}]: {}",
+                           evntcount,
+                           ev.name,
+                           ev.info);
 #endif
 
         if ("DYNAMIC_CHALLENGE" == ev.name)
         {
             dc_cookie = ev.info;
-            signals->Debug("DYNAMIC_CHALLENGE: |" + dc_cookie + "|");
+            signals->Debug("DYNAMIC_CHALLENGE: |{}|", dc_cookie);
 
             ClientAPI::DynamicChallenge dc;
             if (ClientAPI::OpenVPNClientHelper::parse_dynamic_challenge(dc_cookie, dc))
@@ -393,12 +394,13 @@ class CoreVPNClient : public CLIENTBASECLASS
                     auth_pending_timeout = std::atoi(tok.c_str());
                 }
             }
-            signals->Debug("Auth pending request received, timeout: "
-                           + std::string(std::to_string(auth_pending_timeout)));
+
+            signals->Debug("Auth pending request received, timeout: {}",
+                           auth_pending_timeout);
         }
         else if ("PROXY_NEED_CREDS" == ev.name)
         {
-            signals->Debug("PROXY_NEED_CREDS: |" + ev.info + "|");
+            signals->Debug("PROXY_NEED_CREDS: |{}|", ev.info);
 
             userinputq->RequireAdd(ClientAttentionType::CREDENTIALS,
                                    ClientAttentionGroup::HTTP_PROXY_CREDS,
@@ -473,7 +475,7 @@ class CoreVPNClient : public CLIENTBASECLASS
                 {
                     run_status = StatusMinor::CONN_AUTH_FAILED;
                     signals->LogError("Failed to decode AUTH_PENDING request");
-                    signals->Debug("AUTH_PENDING ERROR: name='" + ev.name + "', info='" + ev.info + "'");
+                    signals->Debug("AUTH_PENDING ERROR: name={:?}, info={:?}", ev.name, ev.info);
                     signals->StatusChange(StatusMajor::CONNECTION,
                                           run_status,
                                           "Failed to decode authentication request from server");
@@ -491,7 +493,7 @@ class CoreVPNClient : public CLIENTBASECLASS
         }
         else if ("COMPRESS_ERROR" == ev.name)
         {
-            signals->LogError("Compression Error: " + ev.info);
+            signals->LogError("Compression Error: {}", ev.info);
             run_status = StatusMinor::CONN_FAILED;
             signals->StatusChange(StatusMajor::CONNECTION,
                                   run_status,
@@ -511,7 +513,7 @@ class CoreVPNClient : public CLIENTBASECLASS
             failed_signal_sent = true;
             signals->StatusChange(StatusMajor::CONNECTION, StatusMinor::CONN_FAILED);
             run_status = StatusMinor::CONN_FAILED;
-            signals->LogCritical("Failed configuring TUN device (" + ev.name + ")");
+            signals->LogCritical("Failed configuring TUN device ({})", ev.name);
         }
         else if ("CONNECTING" == ev.name)
         {
@@ -535,7 +537,7 @@ class CoreVPNClient : public CLIENTBASECLASS
         }
         else if ("CONNECTED" == ev.name)
         {
-            signals->LogInfo("Connected: " + ev.info);
+            signals->LogInfo("Connected: {}", ev.info);
             signals->StatusChange(StatusMajor::CONNECTION, StatusMinor::CONN_CONNECTED);
             run_status = StatusMinor::CONN_CONNECTED;
             initial_connection = false;
@@ -568,7 +570,7 @@ class CoreVPNClient : public CLIENTBASECLASS
         }
         else if ("CERT_VERIFY_FAIL" == ev.name)
         {
-            signals->LogCritical("Certificate verification failed:" + ev.info);
+            signals->LogCritical("Certificate verification failed: {}", ev.info);
             signals->StatusChange(StatusMajor::CONNECTION,
                                   StatusMinor::CONN_FAILED,
                                   "Certificate verification failed");
@@ -577,7 +579,7 @@ class CoreVPNClient : public CLIENTBASECLASS
         }
         else if ("TLS_VERSION_MIN" == ev.name)
         {
-            signals->LogCritical("TLS version is requested by server is too low:" + ev.info);
+            signals->LogCritical("TLS version is requested by server is too low: {}", ev.info);
             signals->StatusChange(StatusMajor::CONNECTION,
                                   StatusMinor::CONN_FAILED,
                                   "TLS version too low");
@@ -586,7 +588,7 @@ class CoreVPNClient : public CLIENTBASECLASS
         }
         else if ("TLS_SIGALG_DISALLOWED_OR_UNSUPPORTED" == ev.name)
         {
-            signals->LogCritical("Unsupported TLS algorithm: " + ev.info);
+            signals->LogCritical("Unsupported TLS algorithm: {}", ev.info);
             signals->StatusChange(StatusMajor::CONNECTION,
                                   StatusMinor::CONN_FAILED,
                                   "Unsupported TLS algorithm");
@@ -595,7 +597,7 @@ class CoreVPNClient : public CLIENTBASECLASS
         }
         else if ("TLS_ALERT_MISC" == ev.name)
         {
-            signals->LogCritical("Unspecified TLS error: " + ev.info);
+            signals->LogCritical("Unspecified TLS error: {}", ev.info);
             signals->StatusChange(StatusMajor::CONNECTION,
                                   StatusMinor::CONN_FAILED,
                                   "Unspecified TLS error during connection setup");
@@ -622,7 +624,7 @@ class CoreVPNClient : public CLIENTBASECLASS
         }
         else if ("PROXY_ERROR" == ev.name)
         {
-            signals->LogCritical("Proxy connection error:" + ev.info);
+            signals->LogCritical("Proxy connection error: {}", ev.info);
             signals->StatusChange(StatusMajor::CONNECTION,
                                   StatusMinor::CONN_FAILED,
                                   "Proxy connection error");
@@ -631,7 +633,7 @@ class CoreVPNClient : public CLIENTBASECLASS
         }
         else if ("CLIENT_HALT" == ev.name)
         {
-            signals->LogCritical("Client Halt: " + ev.info);
+            signals->LogCritical("Client Halt: {}", ev.info);
             signals->StatusChange(StatusMajor::CONNECTION,
                                   StatusMinor::CONN_FAILED,
                                   "Client disconnected by server");
@@ -650,8 +652,7 @@ class CoreVPNClient : public CLIENTBASECLASS
         }
         else if (ev.fatal)
         {
-            std::string msgtag = "[" + ev.name + "] ";
-            signals->LogFATAL(msgtag + ev.info);
+            signals->LogFATAL(fmt::format(FMT_COMPILE("[{}] {}"), ev.name, ev.info));
         }
     }
 
@@ -672,8 +673,8 @@ class CoreVPNClient : public CLIENTBASECLASS
 
     void acc_event(const ClientAPI::AppCustomControlMessageEvent &ev) override
     {
-        signals->LogVerb2("[acc_event] protocol: " + ev.protocol);
-        signals->Debug("[acc_event] payload: " + ev.payload);
+        signals->LogVerb2("[acc_event] protocol: {}", ev.protocol);
+        signals->Debug("[acc_event] payload: {}", ev.payload);
 
         if (devposture)
         {
@@ -699,7 +700,7 @@ class CoreVPNClient : public CLIENTBASECLASS
                         {
                             const std::string checks = devposture->RunChecks(ev.protocol, ev.payload);
 
-                            signals->Debug("[acc_event] devposture returned: " + checks);
+                            signals->Debug("[acc_event] devposture returned: {}", checks);
                             send_app_control_channel_msg(ev.protocol, checks);
                         }
                         catch (const DevPosture::Proxy::Exception &excp)
@@ -730,7 +731,7 @@ class CoreVPNClient : public CLIENTBASECLASS
 
     void external_pki_cert_request(ClientAPI::ExternalPKICertRequest &certreq) override
     {
-        std::cout << "*** external_pki_cert_request" << std::endl;
+        fmt::println("*** external_pki_cert_request");
         certreq.error = true;
         certreq.errorText = "external_pki_cert_request not implemented";
         // FIXME: This needs to trigger a signal to the front-end client
@@ -739,7 +740,7 @@ class CoreVPNClient : public CLIENTBASECLASS
 
     void external_pki_sign_request(ClientAPI::ExternalPKISignRequest &signreq) override
     {
-        std::cout << "*** external_pki_sign_request" << std::endl;
+        fmt::println("*** external_pki_sign_request");
         signreq.error = true;
         signreq.errorText = "external_pki_sign_request not implemented";
         // FIXME: This needs to trigger a signal to the front-end client

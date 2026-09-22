@@ -26,6 +26,7 @@
  */
 
 #include <exception>
+#include <fmt/format.h>
 #include <sstream>
 #include <gdbuspp/connection.hpp>
 #include <gdbuspp/exceptions.hpp>
@@ -204,9 +205,8 @@ class BackendClientObject : public DBus::Object::Base
                       // clean-up stray session objects which is considered dead
                       // by the session manager.
 
-                      this->signal->LogInfo("Forcing shutdown of backend process for "
-                                            "token "
-                                            + this->session_token);
+                      this->signal->LogInfo("Forcing shutdown of backend process for token {}",
+                                            this->session_token);
                       this->signal->StatusChange(Events::Status(StatusMajor::CONNECTION,
                                                                 StatusMinor::CONN_DONE));
                       if (mainloop)
@@ -257,8 +257,8 @@ class BackendClientObject : public DBus::Object::Base
             try
             {
                 this->vpnconfig.dco = glib2::Value::Get<bool>(value);
-                this->signal->LogVerb1(std::string("Session Manager change: DCO ")
-                                       + (vpnconfig.dco ? "enabled" : "disabled"));
+                this->signal->LogVerb1("Session Manager change: DCO {}",
+                                       (vpnconfig.dco ? "enabled" : "disabled"));
             }
             catch (const std::exception &ex)
             {
@@ -385,8 +385,8 @@ class BackendClientObject : public DBus::Object::Base
         };
         AddPropertyBySpec("last_log_line", "a{sv}", prop_last_log);
 
-        signal->LogVerb1("Initialized VPN client session, token "
-                         + session_token);
+        signal->LogVerb1("Initialized VPN client session, token {}",
+                         session_token);
     }
 
     ~BackendClientObject()
@@ -494,9 +494,7 @@ class BackendClientObject : public DBus::Object::Base
         };
         if (!ret)
         {
-            std::ostringstream err;
-            err << "Authorization failed: " << authzreq;
-            signal->LogError(err.str());
+            signal->LogError("Authorization failed: {}", authzreq->str());
         }
         return ret;
     }
@@ -585,7 +583,7 @@ class BackendClientObject : public DBus::Object::Base
         {
             return true;
         }
-        signal->Debug("validate_sender() failed: unique id:" + id + ", sender=" + sender);
+        signal->Debug("validate_sender() failed: unique id: {}, sender={}", id, sender);
         return false;
     }
 
@@ -619,10 +617,10 @@ class BackendClientObject : public DBus::Object::Base
 
         registered = (session_token == verify_token);
 
-        signal->Debug("Registration confirmation: "
-                      + verify_token + " == "
-                      + std::string(session_token) + " => "
-                      + (registered ? "true" : "false"));
+        signal->Debug("Registration confirmation: {} == {} => {}",
+                      verify_token,
+                      session_token,
+                      registered);
 
         if (registered)
         {
@@ -644,12 +642,12 @@ class BackendClientObject : public DBus::Object::Base
             }
             catch (ClientException &excp)
             {
-                signal->LogFATAL("Failed to initialize client: "
-                                 + std::string(excp.GetRawError()));
+                signal->LogFATAL(fmt::format("Failed to initialize client: {}",
+                                             excp.GetRawError()));
                 throw ClientException("Registration confirmation", excp.GetRawError());
             }
 
-            signal->LogVerb2("Assigned session path: " + session_path);
+            signal->LogVerb2("Assigned session path: {}", session_path);
             return ret;
         }
         else
@@ -746,8 +744,8 @@ class BackendClientObject : public DBus::Object::Base
             signal->StatusChange(Events::Status(StatusMajor::CONNECTION,
                                                 StatusMinor::PROC_KILLED,
                                                 excp.GetRawError()));
-            signal->LogFATAL("Failed to initialize client: "
-                             + std::string(excp.GetRawError()));
+            signal->LogFATAL(fmt::format("Failed to initialize client: {}",
+                                         excp.GetRawError()));
             throw ClientException("Connect", excp.GetRawError());
         }
 
@@ -827,10 +825,8 @@ class BackendClientObject : public DBus::Object::Base
 
         if (!registered || !vpncli_ptr)
         {
-            std::ostringstream dbg;
-            dbg << "variables: registered=" << (registered ? "true" : "false")
-                << ", vpnclient=" << vpncli_ptr;
-            signal->Debug(dbg.str());
+
+            signal->Debug("variables: registered={}", registered);
             throw ClientException("Restart",
                                   "Backend service is not initialized");
         }
@@ -955,24 +951,20 @@ class BackendClientObject : public DBus::Object::Base
                 if (cred_res.error)
                 {
                     throw ClientException("connect()",
-                                          "Credentials error: " + cred_res.message);
+                                          fmt::format(FMT_COMPILE("Credentials error: {}"),
+                                                      cred_res.message));
                 }
 
-                std::stringstream msg;
-                msg << "Username/password provided successfully"
-                    << " for '"
-                    << (creds.username.empty() ? creds.http_proxy_user : creds.username) << "'";
-                signal->LogVerb1(msg.str());
+                signal->LogVerb1("Username/password provided successfully for {:?}",
+                                 (creds.username.empty() ? creds.http_proxy_user : creds.username));
                 if (!creds.response.empty())
                 {
-                    std::stringstream dmsg;
-                    dmsg << "Dynamic challenge provided successfully"
-                         << " for '" << creds.username << "'";
-                    signal->LogVerb1(dmsg.str());
+                    signal->LogVerb1("Dynamic challenge provided successfully for {:?}",
+                                     creds.username);
                 }
             }
 
-            signal->LogVerb2("Using DNS resolver scope: " + dns_scope);
+            signal->LogVerb2("Using DNS resolver scope: {}", dns_scope);
             vpnclient->set_dns_resolver_scope(dns_scope);
 
             // Start a new client thread ...
@@ -991,45 +983,41 @@ class BackendClientObject : public DBus::Object::Base
                     asio::detail::signal_blocker sigblock; // Block signals in client thread
                     try
                     {
-                        signal->Debug(std::string("[Connect] DCO flag: ")
-                                      + (vpnconfig->dco ? "enabled" : "disabled"));
+                        signal->Debug("[Connect] DCO flag: {}",
+                                      (vpnconfig->dco ? "enabled" : "disabled"));
                         signal->StatusChange(Events::Status(StatusMajor::CONNECTION,
                                                             StatusMinor::CONN_CONNECTING));
                         ClientAPI::Status status = vpnclient->connect();
                         if (status.error)
                         {
-                            std::stringstream msg;
-                            msg << status.message;
+                            std::string msg = status.message;
                             if (!status.status.empty())
                             {
-                                msg << " {" << status.status << "}";
+                                msg.append(fmt::format(FMT_COMPILE(" {{{}}}"), status.status));
                             }
-                            signal->LogError("Connection failed: " + status.message);
-                            signal->Debug("Connection failed: " + msg.str());
+                            signal->LogError("Connection failed: {}", status.message);
+                            signal->Debug("Connection failed: {}", msg);
                             signal->StatusChange(Events::Status(StatusMajor::CONNECTION,
                                                                 StatusMinor::CONN_FAILED,
-                                                                msg.str()));
+                                                                msg));
                         }
                     }
                     catch (const openvpn::ErrorCode &err)
                     {
-                        std::ostringstream errmsg;
-                        errmsg << "[" << openvpn::Error::name(err.code()) << "] "
-                               << err.what();
-                        signal->LogError(errmsg.str());
+                        signal->LogError("[{}] {}", openvpn::Error::name(err.code()), err.what());
                         signal->StatusChange(Events::Status(StatusMajor::CONNECTION,
                                                             StatusMinor::CONN_FAILED,
                                                             err.what()));
                     }
                     catch (const openvpn::Exception &excp)
                     {
-                        signal->LogFATAL("[openvpn::Exception] "
-                                         + std::string(excp.what()));
+                        signal->LogFATAL(fmt::format("[openvpn::Exception] {}",
+                                                     excp.what()));
                     }
                     catch (const std::exception &excp)
                     {
-                        signal->LogFATAL("[exception] "
-                                         + std::string(excp.what()));
+                        signal->LogFATAL(fmt::format("[exception] {}",
+                                                     excp.what()));
                     }
                 }));
         }
@@ -1038,7 +1026,7 @@ class BackendClientObject : public DBus::Object::Base
             signal->StatusChange(Events::Status(StatusMajor::CONNECTION,
                                                 StatusMinor::PROC_KILLED,
                                                 err.what()));
-            signal->LogFATAL("Client thread exception: " + std::string(err.what()));
+            signal->LogFATAL(fmt::format("Client thread exception: {}", err.what()));
             throw ClientException("connect()", err.what());
         }
     }
@@ -1090,7 +1078,9 @@ class BackendClientObject : public DBus::Object::Base
         }
         catch (const std::exception &excp)
         {
-            throw ClientException(__func__, "Configuration pre-parsing failed: " + std::string(excp.what()));
+            throw ClientException(__func__,
+                                  fmt::format("Configuration pre-parsing failed: {}",
+                                              excp.what()));
         }
 
         //
@@ -1150,8 +1140,8 @@ class BackendClientObject : public DBus::Object::Base
         }
         catch (const MachineIDException &excp)
         {
-            signal->LogCritical("Could not set a unique host ID: "
-                                + excp.GetError());
+            signal->LogCritical("Could not set a unique host ID: {}",
+                                excp.GetError());
         }
 
         // Enforce --dhcp-option DOMAIN{-SEARCH} to not be treated as split domains
@@ -1172,18 +1162,20 @@ class BackendClientObject : public DBus::Object::Base
 
         if (cfgeval.error)
         {
-            std::stringstream statusmsg;
-            statusmsg << "config_path=" << configpath << ", "
-                      << "eval_message='" << cfgeval.message << "'";
-            signal->LogError("Failed to parse configuration: " + cfgeval.message);
+            std::string statusmsg = fmt::format(
+                FMT_COMPILE("config_path={}, eval_message={:?}"),
+                configpath,
+                cfgeval.message);
+            signal->LogError("Failed to parse configuration: {}", cfgeval.message);
             signal->StatusChange(
                 Events::Status(StatusMajor::CONNECTION,
                                StatusMinor::CFG_ERROR,
-                               statusmsg.str()));
-            signal->Debug(statusmsg.str());
+                               statusmsg));
+            signal->Debug(statusmsg);
             vpnclient = nullptr;
             throw ClientException(__func__,
-                                  "Configuration parsing failed: " + cfgeval.message);
+                                  "Configuration parsing failed: {}",
+                                  cfgeval.message);
         }
 
         if (!vpnconfig.disableClientCert && cfgeval.externalPki)
@@ -1197,7 +1189,7 @@ class BackendClientObject : public DBus::Object::Base
         signal->StatusChange(
             Events::Status(StatusMajor::CONNECTION,
                            StatusMinor::CFG_OK,
-                           "config_path=" + configpath));
+                           "config_path={}" + configpath));
 
         // Do we need username/password?  Or does this configuration allow the
         // client to log in automatically?
@@ -1267,7 +1259,7 @@ class BackendClientObject : public DBus::Object::Base
     std::string fetch_configuration()
     {
         // Retrieve confniguration
-        signal->LogVerb2("Retrieving configuration from " + configpath);
+        signal->LogVerb2("Retrieving configuration from {}", configpath);
 
         std::string config_name;
         try
@@ -1310,8 +1302,9 @@ class BackendClientObject : public DBus::Object::Base
         catch (std::exception &e)
         {
             // This should normally not happen
-            signal->LogFATAL("** EXCEPTION ** openvpn3-service-client/fetch_config():"
-                             + std::string(e.what()));
+            signal->LogFATAL(fmt::format(
+                "** EXCEPTION ** openvpn3-service-client/fetch_config(): {}",
+                e.what()));
         }
         return config_name;
     }
@@ -1427,31 +1420,28 @@ class BackendClientObject : public DBus::Object::Base
             // Add some logging to the overrides which got processed
             if (valid_override)
             {
-                std::stringstream msg;
-
-                msg << "Configuration override '"
-                    << override.key << "' ";
+                std::string msg = fmt::format(
+                    FMT_COMPILE("Configuration override {:?} "),
+                    override.key);
 
                 if (std::holds_alternative<std::string>(override.value))
                 {
-                    msg << "set to '" << std::get<std::string>(override.value) << "'";
+                    msg.append(fmt::format(FMT_COMPILE("set to {:?}"), std::get<std::string>(override.value)));
                 }
                 else
                 {
-                    msg << "set to "
-                        << (std::get<bool>(override.value) ? "True" : "False");
+                    msg.append(fmt::format(FMT_COMPILE("set to {}"), std::get<bool>(override.value)));
                 }
 
                 // Valid override values are logged as VERB1 messages
-                signal->LogVerb1(msg.str());
+                signal->LogVerb1(msg);
             }
             else
             {
                 // If an override value exists which is not supported,
                 // the valid_override will typically be false.  Log this
                 // scenario slightly different
-                signal->LogError("Unsupported override: "
-                                 + override.key);
+                signal->LogError("Unsupported override: {}", override.key);
             }
         }
     }
@@ -1467,7 +1457,10 @@ class ClientService : public DBus::Service
                   DBus::Connection::Ptr dbuscon_,
                   const std::string &sesstoken,
                   LogWriter *logwr_)
-        : DBus::Service(std::move(dbuscon_), Constants::GenServiceName("backends.be") + to_string(getpid())),
+        : DBus::Service(std::move(dbuscon_),
+                        fmt::format(FMT_COMPILE("{}{}"),
+                                    Constants::GenServiceName("backends.be"),
+                                    to_string(getpid()))),
           mainloop(std::move(mainloop_)),
           start_pid(start_pid_),
           session_token(sesstoken),
@@ -1498,11 +1491,11 @@ class ClientService : public DBus::Service
         }
         catch (const DBus::Exception &excp)
         {
-            throw DBus::Service::Exception(
-                "FATAL ERROR: openvpn3-service-client failed to start: "
-                + std::string(excp.what()));
+            throw DBus::Service::Exception(fmt::format(
+                FMT_COMPILE("FATAL ERROR: openvpn3-service-client failed to start: {}"),
+                excp.what()));
         }
-    };
+    }
 
     ~ClientService() noexcept
     {
@@ -1514,8 +1507,7 @@ class ClientService : public DBus::Service
         }
         catch (const std::exception &excp)
         {
-            std::cerr << "** ERROR **  Failed closing down: "
-                      << std::string(excp.what());
+            fmt::print(stderr, "** ERROR **  Failed closing down: {}\n", excp.what());
         }
     }
 
@@ -1550,20 +1542,21 @@ class ClientService : public DBus::Service
 
     void BusNameAcquired(const std::string &busname) override
     {
-        signal->LogVerb2("Backend client process started as pid "
-                         + std::to_string(start_pid)
-                         + " daemonized as pid " + std::to_string(getpid()));
-        signal->Debug("BackendClientDBus registered on '" + busname
-                      + "': " + be_obj->GetPath());
+        signal->LogVerb2("Backend client process started as pid {} daemonized as pid {}",
+                         start_pid,
+                         getpid());
+        signal->Debug("BackendClientDBus registered on {:?}: {}",
+                      busname,
+                      be_obj->GetPath());
         be_obj->RegisterClient(busname);
     }
 
 
     void BusNameLost(const std::string &busname) override
     {
-        throw DBus::Service::Exception(
-            "openvpn3-service-client lost the '"
-            + busname + "' registration on the D-Bus");
+        throw DBus::Service::Exception(fmt::format(
+            FMT_COMPILE("openvpn3-service-client lost the {:?} registration on the D-Bus"),
+            busname));
     };
 
 
@@ -1593,7 +1586,7 @@ void start_client_thread(pid_t start_pid,
                          LogWriter *logwr)
 {
     InitProcess::Init init;
-    std::cout << get_program_version(argv0) << std::endl;
+    fmt::println("{}", get_program_version(argv0));
 
     try
     {
@@ -1614,17 +1607,17 @@ void start_client_thread(pid_t start_pid,
     }
     catch (const DBus::Exception &excp)
     {
-        std::cerr << "** ERROR **  An unrecoverable D-Bus error occurred"
-                  << std::endl
-                  << "             " << excp.GetRawError()
-                  << std::endl;
+        fmt::print(stderr,
+                   "** ERROR **  An unrecoverable D-Bus error occurred\n"
+                   "             {}\n",
+                   excp.GetRawError());
     }
     catch (const std::exception &excp)
     {
-        std::cerr << "** ERROR **  An unrecoverable exception occurred"
-                  << std::endl
-                  << "             " << excp.what()
-                  << std::endl;
+        fmt::print(stderr,
+                   "** ERROR **  An unrecoverable exception occurred\n"
+                   "             {}\n",
+                   excp.what());
     }
 }
 
@@ -1635,10 +1628,9 @@ int client_service(ParsedArgs::Ptr args)
     auto extra = args->GetAllExtraArgs();
     if (extra.size() != 1)
     {
-        std::cout << "** ERROR ** Invalid usage: " << args->GetArgv0()
-                  << " <session registration token>" << std::endl;
-        std::cout << std::endl;
-        std::cout << "            This program is not intended to be called manually from the command line" << std::endl;
+        fmt::print("** ERROR ** Invalid usage: {} <session registration token>\n\n"
+                   "            This program is not intended to be called manually from the command line\n",
+                   args->GetArgv0());
         return 1;
     }
 
@@ -1682,8 +1674,7 @@ int client_service(ParsedArgs::Ptr args)
     // and --no-setsid is used.  This can make gdb debugging simpler.
     if (!args->Present("no-setsid") && (-1 == setsid()))
     {
-        std::cerr << "** ERROR ** Failed getting a new process session ID:"
-                  << strerror(errno) << std::endl;
+        fmt::print(stderr, "** ERROR ** Failed getting a new process session ID: {}", strerror(errno));
         return 3;
     }
 
@@ -1711,7 +1702,7 @@ int client_service(ParsedArgs::Ptr args)
         }
         catch (std::exception &excp)
         {
-            std::cout << "FATAL ERROR: " << excp.what() << std::endl;
+            fmt::println("FATAL ERROR: {}", excp.what());
         }
         return 3;
     }
@@ -1737,19 +1728,19 @@ int client_service(ParsedArgs::Ptr args)
         }
         catch (std::exception &excp)
         {
-            std::cout << "FATAL ERROR: " << excp.what() << std::endl;
+            fmt::println("FATAL ERROR: {}", excp.what());
             return 3;
         }
     }
     else if (real_pid > 0)
     {
-        std::cout << "Re-initiated process from pid " << std::to_string(start_pid)
-                  << " to backend process pid " << std::to_string(real_pid)
-                  << std::endl;
+        fmt::println("Re-initiated process from pid {} to backend pid {}",
+                     start_pid,
+                     real_pid);
         return 0;
     }
 
-    std::cerr << "** ERROR ** Failed forking out backend process child" << std::endl;
+    fmt::print(stderr, "** ERROR ** Failed forking out backend process child\n");
     return 3;
 }
 
@@ -1789,13 +1780,14 @@ int main(int argc, char **argv)
     }
     catch (const LogServiceProxyException &excp)
     {
-        std::cout << "** ERROR ** " << excp.what() << std::endl;
-        std::cout << "            " << excp.debug_details() << std::endl;
+        fmt::print("** ERROR ** {}\n            {}\n",
+                   excp.what(),
+                   excp.debug_details());
         return 2;
     }
     catch (CommandException &excp)
     {
-        std::cout << excp.what() << std::endl;
+        fmt::println("{}", excp.what());
         return 2;
     }
 }

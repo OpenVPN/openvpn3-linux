@@ -17,7 +17,6 @@
 
 #include <chrono>
 #include <memory>
-#include <sstream>
 #include <thread>
 #include <gdbuspp/signals/group.hpp>
 #include <gdbuspp/signals/signal.hpp>
@@ -67,8 +66,7 @@ class RegistrationRequest : public DBus::Signals::Signal
         }
         catch (const DBus::Signals::Exception &ex)
         {
-            std::cerr << "RegistrationRequest::Send() EXCEPTION:"
-                      << ex.what() << std::endl;
+            fmt::print(stderr, "RegistrationRequest::Send() EXCEPTION: {}", ex.what());
         }
         return false;
     }

@@ -82,13 +82,12 @@ class NetCfgTunBuilder : public T
         }
         catch (const NetCfgProxyException &excp)
         {
-            signals->LogCritical("Removing device failed: " + excp.GetError());
+            signals->LogCritical("Removing device failed: {}", excp.GetError());
         }
         catch (const DBus::Exception &excp)
         {
-            signals->LogCritical(fmt::format(
-                FMT_COMPILE("Error tearing down interface: {}"),
-                excp.GetRawError()));
+            signals->LogCritical("Error tearing down interface: {}",
+                                 excp.GetRawError());
         }
 
         try
@@ -98,13 +97,12 @@ class NetCfgTunBuilder : public T
         }
         catch (const NetCfgProxyException &excp)
         {
-            signals->LogCritical("Cleaning up NetCfgMgr error: " + excp.GetError());
+            signals->LogCritical("Cleaning up NetCfgMgr error: {}", excp.GetError());
         }
         catch (const DBus::Exception &excp)
         {
-            signals->LogCritical(fmt::format(
-                FMT_COMPILE("Error tearing down interface: {}"),
-                excp.GetRawError()));
+            signals->LogCritical("Error tearing down interface: {}",
+                                 excp.GetRawError());
         }
     }
 
@@ -150,11 +148,9 @@ class NetCfgTunBuilder : public T
         }
         catch (const DBus::Proxy::Exception &excp)
         {
-            std::ostringstream msg;
-            msg << "[" << device->GetDeviceName() << "] "
-                << "Failed saving remote address: "
-                << excp.GetRawError();
-            signals->LogError(msg.str());
+            signals->LogError("[{}] Failed saving remote address: {}",
+                              device->GetDeviceName(),
+                              excp.GetRawError());
             return false;
         }
     }
@@ -178,12 +174,11 @@ class NetCfgTunBuilder : public T
         }
         catch (const DBus::Proxy::Exception &e)
         {
-            std::stringstream err;
-            err << "Error adding IP address " << address
-                << "/" << std::to_string(prefix_length)
-                << " to " << (device ? device->GetDeviceName() : "[unknown]")
-                << ": " << std::string(e.what());
-            signals->LogError(err.str());
+            signals->LogError("Error adding IP address {}/{} to {}: {}",
+                              address,
+                              prefix_length,
+                              (device ? device->GetDeviceName() : "[unknown]"),
+                              e.what());
             return false;
         }
     }
@@ -202,11 +197,9 @@ class NetCfgTunBuilder : public T
         }
         catch (const DBus::Proxy::Exception &excp)
         {
-            std::ostringstream msg;
-            msg << "[" << device->GetDeviceName() << "] "
-                << "Failed setting tunnel layer: "
-                << excp.GetRawError();
-            signals->LogCritical(msg.str());
+            signals->LogCritical("[{}] Failed setting tunnel layer: {}",
+                                 device->GetDeviceName(),
+                                 excp.GetRawError());
             return false;
         }
     }
@@ -226,11 +219,9 @@ class NetCfgTunBuilder : public T
         }
         catch (const DBus::Proxy::Exception &excp)
         {
-            std::ostringstream msg;
-            msg << "[" << device->GetDeviceName() << "] "
-                << "Failed setting tunnel MTU: "
-                << excp.GetRawError();
-            signals->LogCritical(msg.str());
+            signals->LogCritical("[{}] Failed setting tunnel MTU: ",
+                                 device->GetDeviceName(),
+                                 excp.GetRawError());
             return false;
         }
     }
@@ -268,11 +259,9 @@ class NetCfgTunBuilder : public T
         }
         catch (const DBus::Proxy::Exception &excp)
         {
-            std::ostringstream msg;
-            msg << "[" << device->GetDeviceName() << "] "
-                << "Failed setting gateway re-route flag: "
-                << excp.GetRawError();
-            signals->LogCritical(msg.str());
+            signals->LogCritical("[{}] Failed setting gateway re-route flag: {}",
+                                 device->GetDeviceName(),
+                                 excp.GetRawError());
             return false;
         }
     }
@@ -330,11 +319,9 @@ class NetCfgTunBuilder : public T
         }
         catch (const DBus::Proxy::Exception &excp)
         {
-            std::ostringstream msg;
-            msg << "[" << device->GetDeviceName() << "] "
-                << "Failed adding networks: "
-                << excp.GetRawError();
-            signals->LogCritical(msg.str());
+            signals->LogCritical("[{}] Failed adding networks: {}",
+                                 device->GetDeviceName(),
+                                 excp.GetRawError());
         }
 
         try
@@ -344,8 +331,7 @@ class NetCfgTunBuilder : public T
         catch (const DBus::Exception &excp)
         {
             signals->StatusChange(Events::Status(StatusMajor::CONNECTION, StatusMinor::CONN_FAILED));
-            signals->LogFATAL("Error calling NetCfgDevice::Establish(): "
-                              + std::string(excp.what()));
+            signals->LogFATAL(fmt::format("Error calling NetCfgDevice::Establish(): {}", excp.what()));
             try
             {
                 tun_builder_teardown(true);
@@ -386,8 +372,7 @@ class NetCfgTunBuilder : public T
             }
             catch (const DBus::Exception &excp)
             {
-                signals->LogCritical("tun_builder_teardown: "
-                                     + std::string(excp.GetRawError()));
+                signals->LogCritical("tun_builder_teardown: {}", excp.GetRawError());
             }
             device.reset();
         }
@@ -426,14 +411,14 @@ class NetCfgTunBuilder : public T
         }
         catch (const DBus::Exception &excp)
         {
-            std::ostringstream msg;
+            std::string devstr;
             if (device)
             {
-                msg << "[" << device->GetDeviceName() << "] ";
+                devstr.append(fmt::format(FMT_COMPILE("[{}] "), device->GetDeviceName()));
             }
-            msg << "Failed protecting socket: "
-                << excp.GetRawError();
-            signals->LogCritical(msg.str());
+            signals->LogCritical("{} Failed protecting socket: ",
+                                 devstr,
+                                 excp.GetRawError());
             return false;
         }
     }
@@ -441,8 +426,8 @@ class NetCfgTunBuilder : public T
 
     bool tun_builder_set_session_name(const std::string &name) override
     {
-        signals->LogVerb2("Session name: '" + name + "'");
-        session_name = std::string(name);
+        signals->LogVerb2("Session name: {:?}", name);
+        session_name = name;
         return true;
     }
 
@@ -542,11 +527,9 @@ class NetCfgTunBuilder : public T
         }
         catch (const DBus::Proxy::Exception &excp)
         {
-            std::ostringstream msg;
-            msg << "[" << device->GetDeviceName() << "] "
-                << "Failed adding networks: "
-                << excp.GetRawError();
-            signals->LogCritical(msg.str());
+            signals->LogCritical("[{}] Failed adding networks: {}",
+                                 device->GetDeviceName(),
+                                 excp.GetRawError());
         }
 
         device->EstablishDCO();
@@ -610,17 +593,14 @@ class NetCfgTunBuilder : public T
             {
                 DBus::Object::Path devpath = netcfgmgr->CreateVirtualInterface(session_token);
                 device = netcfgmgr->getVirtualInterface(std::move(devpath));
-                signals->LogVerb2(fmt::format(
-                    FMT_COMPILE("Virtual interface created at {}"),
-                    devpath));
+                signals->LogVerb2("Virtual interface created at {}", devpath);
                 try
                 {
                     device->SetDNSscope(dns_scope);
                 }
                 catch (const DBus::Exception &excp)
                 {
-                    signals->LogCritical("Failed changing DNS Scope: "
-                                         + std::string(excp.GetRawError()));
+                    signals->LogCritical("Failed changing DNS Scope: {}", excp.GetRawError());
                 }
                 return true;
             }
@@ -629,10 +609,9 @@ class NetCfgTunBuilder : public T
                 std::string err{e.what()};
                 if (err.find("Timeout was reached") != std::string::npos)
                 {
-                    signals->Debug(fmt::format(
-                        FMT_COMPILE("Timeout calling CreateVirtualInterface('{}'), {} attempt(s) left"),
-                        session_token,
-                        attempts));
+                    signals->Debug("Timeout calling CreateVirtualInterface('{}'), {} attempt(s) left",
+                                   session_token,
+                                   attempts);
                     if (attempts > 1)
                     {
                         usleep(100000);
@@ -641,7 +620,7 @@ class NetCfgTunBuilder : public T
             }
             catch (const std::exception &e)
             {
-                signals->LogError(std::string("Error creating virtual network device: ") + e.what());
+                signals->LogError("Error creating virtual network device: {}", e.what());
             }
         }
         return false;
