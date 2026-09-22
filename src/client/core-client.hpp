@@ -66,21 +66,25 @@ class ParseCR_TEXT
   public:
     ParseCR_TEXT(const std::string &req)
     {
-        std::stringstream r(req);
-        std::string tok = {};
         bool crtext_found = false;
         bool flags_parsed = false;
-        while (std::getline(r, tok, ':'))
+
+        std::size_t pos = 0;
+        while (pos != std::string::npos)
         {
-            if (!crtext_found && "CR_TEXT" == tok)
+            std::size_t next = req.find(':', pos);
+            std::string tok = req.substr(pos, next - pos);
+            pos = (next == std::string::npos) ? next : next + 1;
+
+            if (!crtext_found && tok == "CR_TEXT")
             {
                 crtext_found = true;
             }
             else if (crtext_found && !flags_parsed)
             {
+                response = tok.find('R') != std::string::npos;
+                echo = tok.find('E') == std::string::npos;
                 flags_parsed = true;
-                response = (tok.find("R") != std::string::npos);
-                echo = (tok.find("E") == std::string::npos);
             }
             else if (crtext_found && flags_parsed && challenge.empty())
             {
