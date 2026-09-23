@@ -136,18 +136,18 @@ int main(int argc, char **argv)
     }
     catch (const LogServiceProxyException &excp)
     {
-        std::cerr << "** ERROR ** " << excp.what();
-        std::cerr << "\n            " << excp.debug_details() << "\n";
+        fmt::print(stderr, "** ERROR ** {}\n", excp.what());
+        fmt::print(stderr, "            {}\n", excp.debug_details());
         return 2;
     }
     catch (const CommandArgBaseException &excp)
     {
-        std::cerr << excp.what() << "\n";
+        fmt::print(stderr, "{}\n", excp.what());
         return 2;
     }
     catch (const std::exception &e)
     {
-        std::cerr << e.what() << "\n";
+        fmt::print(stderr, "{}\n", e.what());
         return 2;
     }
 }

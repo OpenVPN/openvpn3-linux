@@ -95,7 +95,7 @@ class Event
      * @return  Returns a std::string of the representation of EventType
      */
     static std::string TypeStr(const EventType type,
-                                     bool tech_form = false) noexcept;
+                               bool tech_form = false) noexcept;
 
     /**
      *  Get the proper D-Bus signal introspection data
@@ -110,9 +110,11 @@ class Event
     friend std::ostream &operator<<(std::ostream &os,
                                     const Event &e)
     {
-        return os << TypeStr(e.type)
-                  << "; owner: " << std::to_string(e.owner)
-                  << ", path: " << e.path;
+        return os << fmt::format(
+                   FMT_COMPILE("{}; owner: {}, path: {}"),
+                   TypeStr(e.type),
+                   e.owner,
+                   e.path);
     }
 
 

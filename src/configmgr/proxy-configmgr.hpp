@@ -569,7 +569,6 @@ class OpenVPN3ConfigurationProxy
                 o->value = glib2::Value::Get<bool>(value);
                 ret.push_back(*o);
             }
-
         };
         glib2::Dict::IterateDictionary(res, override_extractor);
 
@@ -601,9 +600,9 @@ class OpenVPN3ConfigurationProxy
         }
         catch (const DBus::Exception &excp)
         {
-            std::stringstream e;
-            e << "SetOverride Error:" << excp.GetRawError();
-            throw CfgMgrProxyException(e.str());
+            throw CfgMgrProxyException(fmt::format(
+                FMT_COMPILE("SetOverride Error: {}"),
+                excp.GetRawError()));
         }
     }
 
@@ -630,9 +629,9 @@ class OpenVPN3ConfigurationProxy
         }
         catch (const DBus::Exception &excp)
         {
-            std::stringstream e;
-            e << "SetOverride Error:" << excp.GetRawError();
-            throw CfgMgrProxyException(e.str());
+            throw CfgMgrProxyException(fmt::format(
+                FMT_COMPILE("SetOverride Error: {}"),
+                excp.GetRawError()));
         }
     }
 
@@ -661,9 +660,8 @@ class OpenVPN3ConfigurationProxy
         }
         catch (const DBus::Exception &excp)
         {
-            std::stringstream e;
-            e << excp.GetRawError() << ", tag value: " << tag;
-            throw CfgMgrProxyException(e.str());
+            throw CfgMgrProxyException(fmt::format(
+                FMT_COMPILE("{}, tag value: {:?}"), excp.GetRawError(), tag));
         }
     }
 
@@ -693,9 +691,8 @@ class OpenVPN3ConfigurationProxy
         }
         catch (const DBus::Exception &excp)
         {
-            std::stringstream e;
-            e << excp.GetRawError() << ", tag value: " << tag;
-            throw CfgMgrProxyException(e.str());
+            throw CfgMgrProxyException(fmt::format(
+                FMT_COMPILE("{}, tag value: {:?}"), excp.GetRawError(), tag));
         }
     }
 
@@ -761,7 +758,8 @@ class OpenVPN3ConfigurationProxy
                 return o;
             }
         }
-        throw DBus::Proxy::Exception("Invalid override key:" + key);
+        throw DBus::Proxy::Exception(fmt::format(
+            FMT_COMPILE("Invalid override key: {}"), key));
     }
 
 

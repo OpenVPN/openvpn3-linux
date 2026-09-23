@@ -88,8 +88,7 @@ bool ConfigurationManagerEvent::Send(const std::string &path,
     }
     catch (const DBus::Signals::Exception &ex)
     {
-        std::cerr << "ConfigurationManagerEvent::Send() EXCEPTION:"
-                  << ex.what() << std::endl;
+        fmt::print(stderr, "ConfigurationManagerEvent::Send() EXCEPTION: {}\n", ex.what());
     }
     return false;
 }

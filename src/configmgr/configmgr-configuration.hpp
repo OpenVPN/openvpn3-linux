@@ -227,8 +227,8 @@ class Configuration : public DBus::Object::Base
         auto vo = GetConfigOverride(key);
         if (!vo)
         {
-            throw DBus::Object::Method::Exception("Invalid override key '"
-                                                  + std::string(key) + "'");
+            throw DBus::Object::Method::Exception(
+                fmt::format(FMT_COMPILE("Invalid override key {:?}"), key));
         }
 
         // Ensure that a previous override value is removed.
@@ -275,11 +275,16 @@ class Configuration : public DBus::Object::Base
                 auto upd = prop.PrepareUpdate();
                 upd->AddValue(property_var);
 
-                std::ostringstream msg;
-                msg << GetPath()
-                    << " - Property " << prop.GetName()
-                    << " changed to '" << property_var << "'";
-                signals_->LogVerb2(msg.str());
+                // Simple hack to get the property_var to a string
+                // The alternative via a fmt based formatting bridge
+                // is currently ending up as an over-engineered solution.
+                std::ostringstream val;
+                val << property_var;
+
+                signals_->LogVerb2("{} - Property {:?} changed to {:?}",
+                                   GetPath(),
+                                   prop.GetName(),
+                                   val.str());
                 update_persistent_file();
 
                 return upd;

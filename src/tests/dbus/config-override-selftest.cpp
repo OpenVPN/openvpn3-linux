@@ -16,6 +16,10 @@
 #include <exception>
 #include <iostream>
 #include <vector>
+#include <fmt/compile.h>
+#include <fmt/format.h>
+#include <fmt/printf.h>
+#include <fmt/ranges.h>
 #include <gdbuspp/connection.hpp>
 #include <gdbuspp/object/path.hpp>
 
@@ -44,6 +48,53 @@ bool check_override_value(const Override ov, std::string expect)
 
     return expect == std::get<std::string>(ov.value);
 }
+
+
+int run_test_expect_failure(const std::string &test_descr,
+                            const std::string exception_string,
+                            std::function<void()> &&test_func)
+{
+    fmt::print(FMT_COMPILE(".. Testing {} ... "), test_descr);
+    try
+    {
+        test_func();
+        fmt::print("FAIL\n");
+    }
+    catch (const DBus::Exception &excp)
+    {
+        std::string e(excp.what());
+        if (e.find(exception_string) != std::string::npos)
+        {
+            fmt::print("PASS\n");
+            return 0;
+        }
+
+        fmt::print(FMT_COMPILE("ERROR:{}\n"), excp.what());
+    }
+    return 1;
+}
+
+
+int run_test_expect_success(const std::string &test_descr,
+                            std::function<bool()> &&test_func)
+{
+    fmt::print(FMT_COMPILE(".. {} ... "), test_descr);
+    try
+    {
+        if (test_func())
+        {
+            fmt::print("PASS\n");
+            return 0;
+        }
+        fmt::print("FAIL\n");
+    }
+    catch (const DBus::Exception &excp)
+    {
+        fmt::print(FMT_COMPILE("EXCEPTION: {}\n"), excp.what());
+    }
+    return 1;
+}
+
 
 
 int main(int argc, char **argv)
@@ -85,206 +136,97 @@ int main(int argc, char **argv)
     OpenVPN3ConfigurationProxy cfgobj(conn, cfgpath);
     unsigned int failed = 0;
 
-    std::cout << ".. Testing unsetting an unset override ... ";
-    try
-    {
-        auto ov = GetConfigOverride("ipv6");
-        cfgobj.UnsetOverride(*ov);
-        std::cout << "FAIL" << std::endl;
-        ++failed;
-    }
-    catch (const DBus::Exception &excp)
-    {
-        std::string e(excp.what());
-        if (e.find("Override 'ipv6' has not been set") != std::string::npos)
+    failed += run_test_expect_failure(
+        "unsetting an unset override",
+        "Override \"ipv6\" has not been set",
+        [&cfgobj]()
         {
-            std::cout << "PASS" << std::endl;
-        }
-        else
-        {
-            std::cout << "ERROR:" << excp.what() << std::endl;
-            ++failed;
-        }
-    }
+            auto ov = GetConfigOverride("ipv6");
+            cfgobj.UnsetOverride(*ov);
+        });
 
-    std::cout << ".. Testing unsetting an invalid override ... ";
-    try
-    {
-        Override ov = {"non-existing-override",
-                       std::string{},
-                       "Non-existing override"};
-        cfgobj.UnsetOverride(ov);
-        std::cout << "FAIL" << std::endl;
-        ++failed;
-    }
-    catch (const DBus::Exception &excp)
-    {
-        std::string e(excp.what());
-        if (e.find("Override 'non-existing-override' has not been set") != std::string::npos)
+    failed += run_test_expect_failure(
+        "unsetting an invalid override",
+        "Override \"non-existing-override\" has not been set",
+        [&cfgobj]()
         {
-            std::cout << "PASS" << std::endl;
-        }
-        else
-        {
-            std::cout << "ERROR:" << excp.what() << std::endl;
-            ++failed;
-        }
-    }
+            Override ov = {"non-existing-override",
+                           std::string{},
+                           "Non-existing override"};
+            cfgobj.UnsetOverride(ov);
+        });
 
-    std::cout << ".. Testing setting an invalid override ... ";
-    try
-    {
-        const Override ov = {"non-existing-override",
-                             std::string{},
-                             "Non-existing override"};
-        cfgobj.SetOverride(ov, std::string("string-value"));
-        std::cout << "FAIL" << std::endl;
-        ++failed;
-    }
-    catch (const DBus::Exception &excp)
-    {
-        std::string e(excp.what());
-        if (e.find("Invalid override key 'non-existing-override'") != std::string::npos)
+    failed += run_test_expect_failure(
+        "setting an invalid override",
+        "Invalid override key \"non-existing-override\"",
+        [&cfgobj]()
         {
-            std::cout << "PASS" << std::endl;
-        }
-        else
-        {
-            std::cout << "ERROR:" << excp.what() << std::endl;
-            ++failed;
-        }
-    }
+            const Override ov = {"non-existing-override",
+                                 std::string{},
+                                 "Non-existing override"};
+            cfgobj.SetOverride(ov, std::string("string-value"));
+        });
 
-    std::cout << ".. Testing setting an override with invalid type [bool:string] (1) ... ";
-    try
-    {
-        auto ov = GetConfigOverride("dns-sync-lookup");
-        cfgobj.SetOverride(*ov, std::string("string-value"));
-        std::cout << "FAIL" << std::endl;
-        ++failed;
-    }
-    catch (const DBus::Exception &excp)
-    {
-        std::string e(excp.what());
-        if (e.find("Invalid override data type for 'dns-sync-lookup'") != std::string::npos)
+    failed += run_test_expect_failure(
+        "setting an override with invalid type [bool:string] (1)",
+        "Invalid override data type for \"dns-sync-lookup\"",
+        [&cfgobj]()
         {
-            std::cout << "PASS" << std::endl;
-        }
-        else
-        {
-            std::cout << "ERROR:" << excp.what() << std::endl;
-            ++failed;
-        }
-    }
+            auto ov = GetConfigOverride("dns-sync-lookup");
+            cfgobj.SetOverride(*ov, std::string("string-value"));
+        });
 
-    std::cout << ".. Testing setting an override with invalid type [bool:string] (2) ... ";
-    try
-    {
-        auto ov = GetConfigOverride("dns-sync-lookup");
-        ov->value = std::string{};
-        cfgobj.SetOverride(*ov, std::string("string-value"));
-        std::cout << "FAIL" << std::endl;
-        ++failed;
-    }
-    catch (const DBus::Exception &excp)
-    {
-        std::string e(excp.what());
-        if (e.find("Invalid override data type for 'dns-sync-lookup':") != std::string::npos)
+    failed += run_test_expect_failure(
+        "setting an override with invalid type [bool:string] (2)",
+        "Invalid override data type for \"dns-sync-lookup\"",
+        [&cfgobj]()
         {
-            std::cout << "PASS" << std::endl;
-        }
-        else
-        {
-            std::cout << "ERROR:" << excp.what() << std::endl;
-            ++failed;
-        }
-    }
+            auto ov = GetConfigOverride("dns-sync-lookup");
+            ov->value = std::string{};
+            cfgobj.SetOverride(*ov, std::string("string-value"));
+        });
 
-    std::cout << ".. Testing setting an override with invalid type [string:bool] (1) ... ";
-    try
-    {
-        auto ov = GetConfigOverride("server-override");
-        cfgobj.SetOverride(*ov, true);
-        std::cout << "FAIL" << std::endl;
-        ++failed;
-    }
-    catch (const DBus::Exception &excp)
-    {
-        std::string e(excp.what());
-        if (e.find("Invalid override data type for 'server-override'") != std::string::npos)
+    failed += run_test_expect_failure(
+        "setting an override with invalid type [string:bool] (1)",
+        "Invalid override data type for \"server-override\"",
+        [&cfgobj]()
         {
-            std::cout << "PASS" << std::endl;
-        }
-        else
-        {
-            std::cout << "ERROR:" << excp.what() << std::endl;
-            ++failed;
-        }
-    }
+            auto ov = GetConfigOverride("server-override");
+            cfgobj.SetOverride(*ov, true);
+        });
 
-    std::cout << ".. Testing setting an override with invalid type [string:bool] (2) ... ";
-    try
-    {
-        const Override ov = {"server-override",
-                             false,
-                             "Non-existing override"};
-        cfgobj.SetOverride(ov, true);
-        std::cout << "FAIL" << std::endl;
-        ++failed;
-    }
-    catch (const DBus::Exception &excp)
-    {
-        std::string e(excp.what());
-        if (e.find("Invalid override data type for 'server-override'") != std::string::npos)
+    failed += run_test_expect_failure(
+        "setting an override with invalid type [string:bool] (2)",
+        "Invalid override data type for \"server-override\"",
+        [&cfgobj]()
         {
-            std::cout << "PASS" << std::endl;
-        }
-        else
-        {
-            std::cout << "ERROR:" << excp.what() << std::endl;
-            ++failed;
-        }
-    }
+            const Override ov = {"server-override",
+                                 false,
+                                 "Non-existing override"};
+            cfgobj.SetOverride(ov, true);
+        });
 
-    std::cout << ".. Testing setting a string override with ASCII control chars (need to be removed by service) ... ";
-    try
-    {
-        const Override ov = {"server-override",
-                             true,
-                             "Value containing ctrl chars"};
-        cfgobj.SetOverride(ov, std::string("abc\x01\x02\x03\ndef\n\nghi\r\n"));
-        auto chk = cfgobj.GetOverrideValue(ov.key);
-        if (std::string("abcdefghi") == std::get<std::string>(chk.value))
+    failed += run_test_expect_success(
+        "Testing setting a string override with ASCII control chars (need to be removed by service)",
+        [&cfgobj]() -> bool
         {
-            std::cout << "PASS" << std::endl;
-        }
-        else
+            const Override ov = {"server-override",
+                                 true,
+                                 "Value containing ctrl chars"};
+            cfgobj.SetOverride(ov, std::string("abc\x01\x02\x03\ndef\n\nghi\r\n"));
+            auto chk = cfgobj.GetOverrideValue(ov.key);
+            bool res = "abcdefghi" == std::get<std::string>(chk.value);
+            cfgobj.UnsetOverride(ov);
+            return res;
+        });
+
+    failed += run_test_expect_success(
+        "Checking all overrides are unset",
+        [&cfgobj]() -> bool
         {
-            std::cout << "FAIL" << std::endl;
-            ++failed;
-        }
-        cfgobj.UnsetOverride(ov);
-    }
-    catch (const DBus::Exception &excp)
-    {
-        std::string e(excp.what());
-        std::cout << "EXCEPTION: " << excp.what() << std::endl;
-        ++failed;
-    }
-
-
-    std::cout << ".. Checking all overrides are unset ... ";
-    std::vector<Override> overrides = cfgobj.GetOverrides();
-    if (0 != overrides.size())
-    {
-        ++failed;
-        std::cout << "FAIL";
-    }
-    else
-    {
-        std::cout << "PASS";
-    }
-    std::cout << std::endl;
+            std::vector<Override> overrides = cfgobj.GetOverrides();
+            return overrides.size() == 0;
+        });
 
 
     // Set all overrides to some values
@@ -293,35 +235,34 @@ int main(int argc, char **argv)
     {
         if (std::holds_alternative<std::string>(cfgoverride.value))
         {
-            std::cout << ".. Setting override: [type string] "
-                      << cfgoverride.key << " = '"
-                      << "override:" + cfgoverride.key
-                      << "'" << std::endl;
-            try
+            auto override_str = std::string("override:").append(cfgoverride.key);
+            int res = run_test_expect_success(
+                fmt::format(FMT_COMPILE("Setting override [type string] '{}' = '{}'"),
+                            cfgoverride.key,
+                            override_str),
+                [&cfgobj, &cfgoverride, &override_str]() -> bool
+                {
+                    cfgobj.SetOverride(cfgoverride, override_str);
+                    return true;
+                });
+
+            if (res != 0)
             {
-                cfgobj.SetOverride(cfgoverride, "override:" + cfgoverride.key);
-            }
-            catch (const CfgMgrProxyException &err)
-            {
-                std::cout << "                     EXCEPTION: "
-                          << err.what()
-                          << std::endl;
                 failed_overrides.push_back(cfgoverride.key);
             }
         }
         else
         {
-            std::cout << ".. Setting override: [type boolean] "
-                      << cfgoverride.key << " = true" << std::endl;
-            try
+            int res = run_test_expect_success(
+                fmt::format(FMT_COMPILE("Setting override: [type boolean] '{}' = true"),
+                            cfgoverride.key),
+                [&cfgobj, &cfgoverride]() -> bool
+                {
+                    cfgobj.SetOverride(cfgoverride, true);
+                    return true;
+                });
+            if (res != 0)
             {
-                cfgobj.SetOverride(cfgoverride, true);
-            }
-            catch (const CfgMgrProxyException &err)
-            {
-                std::cout << "                     EXCEPTION: "
-                          << err.what()
-                          << std::endl;
                 failed_overrides.push_back(cfgoverride.key);
             }
         }
@@ -332,55 +273,53 @@ int main(int argc, char **argv)
     std::vector<Override> chkov = cfgobj.GetOverrides();
     for (const auto &cfgoverride : configProfileOverrides)
     {
-        std::cout << ".. Checking override '" << cfgoverride.key << "': ";
-
         // Don't test a known failed override
         if (std::find(failed_overrides.begin(), failed_overrides.end(), cfgoverride.key) != failed_overrides.end())
         {
-            std::cout << "SKIPPING" << std::endl;
+            fmt::print(FMT_COMPILE(".. SKIPPING checking override '{}' (already failed)\n"),
+                       cfgoverride.key);
             continue;
         }
 
-        std::string failmsg = "";
-        for (const auto &cov : chkov)
-        {
-            if (cov.key != cfgoverride.key)
+        failed += run_test_expect_success(
+            fmt::format(FMT_COMPILE("Checking override '{}'"), cfgoverride.key),
+            [&chkov, &cfgoverride]() -> bool
             {
-                continue;
-            }
+                for (const auto &cov : chkov)
+                {
+                    if (cov.key != cfgoverride.key)
+                    {
+                        continue;
+                    }
 
-            if (cov.value.index() != cfgoverride.value.index())
-            {
-                failmsg = "FAIL - Type mismatch";
-                break;
-            }
-            else if (std::holds_alternative<std::string>(cov.value))
-            {
-                std::string expect = "override:" + cov.key;
-                if (!check_override_value(cov, expect))
-                {
-                    failmsg = "FAIL - incorrect override string value";
+                    if (cov.value.index() != cfgoverride.value.index())
+                    {
+                        fmt::print("[Error: Type mismatch]");
+                        return false;
+                    }
+                    else if (std::holds_alternative<std::string>(cov.value))
+                    {
+                        auto expect = std::string("override:").append(cov.key);
+                        if (!check_override_value(cov, expect))
+                        {
+                            fmt::print("[Error: incorrect override string value]");
+                            return false;
+                        }
+                        return true;
+                    }
+                    else
+                    {
+                        if (!check_override_value(cov, true))
+                        {
+                            fmt::print("[Error: incorrect override bool value]");
+                            return false;
+                        }
+                        return true;
+                    }
                 }
-                break;
-            }
-            else
-            {
-                if (!check_override_value(cov, true))
-                {
-                    failmsg = "FAIL - incorrect override boolean value";
-                }
-                break;
-            }
-        }
-        if (failmsg.empty())
-        {
-            std::cout << "PASS" << std::endl;
-        }
-        else
-        {
-            ++failed;
-            std::cout << failmsg << std::endl;
-        }
+                fmt::print("[Error: No matching override found]");
+                return false;
+            });
     }
 
     if (0 == failed)
@@ -388,45 +327,29 @@ int main(int argc, char **argv)
         // Unset all overrides
         for (const auto &cfgoverride : configProfileOverrides)
         {
-            std::cout << ".. Unsetting override: " << cfgoverride.key
-                      << std::endl;
+            fmt::print(FMT_COMPILE(".. Unsetting override: {}\n"), cfgoverride.key);
             cfgobj.UnsetOverride(cfgoverride);
         }
 
         // Check all overrides are once again unset
-        std::cout << ".. Checking all unset overrides are unset ... ";
-        std::vector<Override> unset = cfgobj.GetOverrides();
-        if (0 != unset.size())
-        {
-            ++failed;
-            std::cout << "FAIL";
-        }
-        else
-        {
-            std::cout << "PASS";
-        }
-        std::cout << std::endl;
+        run_test_expect_success("Checking all unset overrides are unset",
+                                [&cfgobj]() -> bool
+                                {
+                                    std::vector<Override> unset = cfgobj.GetOverrides();
+                                    return unset.size() == 0;
+                                });
+
+        // Cleanup and remove the test configuration
         cfgobj.Remove();
     }
 
-    std::cout << std::endl;
-    std::cout << "OVERALL TEST RESULT: "
-              << (0 == failed ? "PASS"
-                              : std::string("FAIL ("
-                                            + std::to_string(failed))
-                                    + " failed)")
-              << std::endl;
+    fmt::print(FMT_COMPILE("\nOVERALL TEST RESULT: {}{}\n"),
+               (failed == 0 ? "PASS" : "FAIL"),
+               (failed > 0 ? fmt::format(FMT_COMPILE(" ({} failed)"), failed) : ""));
 
     if (failed_overrides.size() > 0)
     {
-        std::cout << "Failed overrides: ";
-        bool first = true;
-        for (const auto &fov : failed_overrides)
-        {
-            std::cout << (first ? "" : ", ") << fov;
-            first = false;
-        }
-        std::cout << std::endl;
+        fmt::print(FMT_COMPILE("Failed overrides: {}\n"), fmt::join(failed_overrides, ", "));
     }
     return (0 == failed ? 0 : 2);
 }

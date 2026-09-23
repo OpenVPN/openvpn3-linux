@@ -137,8 +137,9 @@ void ConfigHandler::SetStateDirectory(const std::string &state_dir)
         }
         catch (const openvpn::option_error &e)
         {
-            signals_->LogCritical("Could not import configuration profile " + fname + ": "
-                                  + std::string(e.what()));
+            signals_->LogCritical("Could not import configuration profile {:?}: {}",
+                                  fname,
+                                  e.what());
         }
         catch (const DBus::Exception &e)
         {
@@ -146,7 +147,7 @@ void ConfigHandler::SetStateDirectory(const std::string &state_dir)
 
             if (err.find("failed: An object is already exported for the interface") != std::string::npos)
             {
-                signals_->LogCritical("Could not import persistent configuration: " + fname);
+                signals_->LogCritical("Could not import persistent configuration: {:?}", fname);
             }
             else
             {
@@ -155,8 +156,9 @@ void ConfigHandler::SetStateDirectory(const std::string &state_dir)
         }
         catch (const std::exception &e)
         {
-            signals_->LogCritical("Invalid persistent configuration file " + fname
-                                  + ": " + e.what());
+            signals_->LogCritical("Invalid persistent configuration file {:?}: {}",
+                                  fname,
+                                  e.what());
         }
     }
 }
@@ -170,10 +172,10 @@ std::vector<std::string> ConfigHandler::get_persistent_config_file_list(const st
     dirfd = opendir(directory.c_str());
     if (nullptr == dirfd)
     {
-        std::stringstream err;
-        err << "Cannot open state-dir directory '" << directory << "': "
-            << strerror(errno);
-        throw ConfigManager::Exception(err.str());
+        throw ConfigManager::Exception(fmt::format(
+            FMT_COMPILE("Cannot open state-dir directory {:?}: {}"),
+            directory,
+            strerror(errno)));
     }
 
     std::vector<std::string> filelist;
@@ -190,18 +192,17 @@ std::vector<std::string> ConfigHandler::get_persistent_config_file_list(const st
             continue;
         }
 
-        std::stringstream fullpath;
-        fullpath << directory << "/" << fname;
+        std::string fullpath = fmt::format("{}/{}", directory, fname);
 
         // Filter out only files and symbolic links
         struct stat stbuf;
-        if (0 == lstat(fullpath.str().c_str(), &stbuf))
+        if (0 == ::lstat(fullpath.c_str(), &stbuf))
         {
             switch (stbuf.st_mode & S_IFMT)
             {
             case S_IFREG:
             case S_IFLNK:
-                filelist.push_back(fullpath.str());
+                filelist.push_back(fullpath);
                 break;
 
             case S_IFDIR:
@@ -209,16 +210,13 @@ std::vector<std::string> ConfigHandler::get_persistent_config_file_list(const st
                 break;
 
             default:
-                signals_->LogWarn("Unsupported file type: " + fullpath.str());
+                signals_->LogWarn("Unsupported file type: {}", fullpath);
                 break;
             }
         }
         else
         {
-            std::stringstream err;
-            err << "Could not access file '" << fullpath.str() << "': "
-                << strerror(errno);
-            signals_->LogError(err.str());
+            signals_->LogError("Could not access file {:?}: {}", fullpath, strerror(errno));
         }
     }
     closedir(dirfd);
@@ -230,7 +228,7 @@ std::vector<std::string> ConfigHandler::get_persistent_config_file_list(const st
 void ConfigHandler::import_persistent_configuration(const std::string &fname)
 {
     // Load the JSON file and parse it
-    signals_->Debug("Parsing persistent configuration: " + fname);
+    signals_->Debug("Parsing persistent configuration: {:?}", fname);
     std::ifstream statefile(fname, std::ifstream::binary);
     Json::Value data;
     statefile >> data;
@@ -243,12 +241,10 @@ void ConfigHandler::import_persistent_configuration(const std::string &fname)
                                                                data,
                                                                signals_->GetLogLevel(),
                                                                logwr_);
-    signals_->LogVerb1(fmt::format(
-        "Loaded persistent configuration '{}', profile name: '{}', owner: {}",
-        fname,
-        cfgobj->GetName(),
-        lookup_username(cfgobj->GetOwnerUID())
-    ));
+    signals_->LogVerb1("Loaded persistent configuration {:?}, profile name: {:?}, owner: {}",
+                       fname,
+                       cfgobj->GetName(),
+                       lookup_username(cfgobj->GetOwnerUID()));
 }
 
 
@@ -294,8 +290,8 @@ void ConfigHandler::method_import(DBus::Object::Method::Arguments::Ptr args)
     }
     catch (const std::exception &e)
     {
-        throw ConfigManager::Exception("Invalid configuration profile: "s
-                                       + e.what());
+        throw ConfigManager::Exception(fmt::format(
+            FMT_COMPILE("Invalid configuration profile: {}"), e.what()));
     }
 }
 
@@ -474,8 +470,8 @@ Service::~Service() noexcept
     }
     catch (const DBus::Exception &excp)
     {
-        fmt::println("ConfigManager::Service::~Service exception: {}",
-                     excp.GetRawError());
+        fmt::print(FMT_COMPILE("ConfigManager::Service::~Service exception: {}\n"),
+                   excp.GetRawError());
     }
 }
 
@@ -489,8 +485,10 @@ void Service::BusNameLost(const std::string &busname)
 {
     using namespace std::string_literals;
 
-    throw DBus::Service::Exception("openvpn3-service-"s + SERVICE_ID + " lost the '"
-                                   + busname + "' registration on the D-Bus");
+    throw DBus::Service::Exception(fmt::format(
+        FMT_COMPILE("openvpn3-service-{} list the {:?} registration on the D-Bus"),
+        SERVICE_ID,
+        busname));
 }
 
 

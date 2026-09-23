@@ -71,15 +71,19 @@ Configuration::Configuration(DBus::Connection::Ptr dbuscon,
     options_.parse_meta_from_config(cfgcontent, "OVPN_ACCESS_SERVER", &limits);
     validate_profile();
 
-    signals_->LogInfo("Parsed"s + (persistent ? " persistent" : "")
-                      + (persistent && single_use ? "," : "")
-                      + (single_use ? " single-use" : "")
-                      + " configuration '" + name
-                      + ", owner: " + lookup_username(owner));
+    signals_->LogInfo("Parsed {}{}{} configuration {:?}, owner: {}",
+                      (persistent ? " persistent" : ""),
+                      (persistent && single_use ? "," : ""),
+                      (single_use ? " single-use" : ""),
+                      name,
+                      lookup_username(owner));
+
 
     if (persistent && !state_dir_.empty())
     {
-        persistent_file_ = state_dir_ + "/" + simple_basename(GetPath()) + ".json";
+        persistent_file_ = fmt::format(FMT_COMPILE("{}/{}.json"),
+                                       state_dir_,
+                                       simple_basename(GetPath()));
         update_persistent_file();
     }
 
@@ -152,7 +156,7 @@ Configuration::Configuration(DBus::Connection::Ptr dbuscon,
             }
             catch (const DBus::Object::Method::Exception &excp)
             {
-                signals_->LogError("Incorrect override key: " + ovkey + ", ignoring");
+                signals_->LogError("Incorrect override key: {}, ignoring", ovkey);
             }
             break;
 
@@ -163,7 +167,7 @@ Configuration::Configuration(DBus::Connection::Ptr dbuscon,
             }
             catch (const DBus::Object::Method::Exception &excp)
             {
-                signals_->LogError("Incorrect override key: " + ovkey + ", ignoring");
+                signals_->LogError("Incorrect override key: {}, ignoring", ovkey);
             }
             break;
 
@@ -381,7 +385,9 @@ void Configuration::add_methods()
                 // sender.  If this call comes from a PID not being a
                 // backend client, it will not be able to retrieve any
                 // unique bus ID for the sender.
-                std::string be_name = SERVICE_BACKEND + std::to_string(caller_pid);
+                std::string be_name = fmt::format(FMT_COMPILE("{}{}"),
+                                                  SERVICE_BACKEND,
+                                                  caller_pid);
                 std::string be_unique = creds_qry_->GetUniqueBusName(be_name);
 
                 pid_t be_pid = creds_qry_->GetPID(be_name);
@@ -640,8 +646,7 @@ void Configuration::TransferOwnership(uid_t new_owner_uid)
         "Configuration profile '{}' transfered owner from {} to {}",
         prop_name_,
         lookup_username(old_owner_uid),
-        lookup_username(new_owner_uid)
-    ));
+        lookup_username(new_owner_uid)));
     update_persistent_file();
 }
 
@@ -669,7 +674,7 @@ void Configuration::update_persistent_file()
     std::ofstream state(persistent_file_);
     state << Export();
 
-    signals_->LogVerb2("Updated persistent config: " + persistent_file_);
+    signals_->LogVerb2("Updated persistent config: {}", persistent_file_);
 }
 
 
@@ -716,8 +721,7 @@ std::string Configuration::validate_profile() noexcept
         }
         catch (const std::exception &excp)
         {
-            signals_->LogError("Failed validating profile: "
-                               + std::string(excp.what()));
+            signals_->LogError("Failed validating profile: {}", excp.what());
         }
     }
     if (!client_configured || !dev_found || !(remote_found || connection_found) || !ca_found)
@@ -741,8 +745,9 @@ std::string Configuration::validate_profile() noexcept
             opts_missing.push_back("--remote");
         }
 
-        return fmt::format("Configuration profile is missing required options: {}",
-                           fmt::join(opts_missing, ", "));
+        return fmt::format(
+            FMT_COMPILE("Configuration profile is missing required options: {}"),
+            fmt::join(opts_missing, ", "));
     }
     prop_valid_ = true;
     return "";
@@ -842,9 +847,10 @@ void Configuration::method_set_override(DBus::Object::Method::Arguments::Ptr arg
 
     const std::string caller = args->GetCallerBusName();
 
-    signals_->LogInfo("Setting configuration override '" + name
-                      + "' to '" + new_value + "' by UID "
-                      + std::to_string(creds_qry_->GetUID(caller)));
+    signals_->LogInfo("Setting configuration override {:?} to {:?} by UID {}",
+                      name,
+                      new_value,
+                      creds_qry_->GetUID(caller));
 
     update_persistent_file();
 }
@@ -859,12 +865,14 @@ void Configuration::method_unset_override(DBus::Object::Method::Arguments::Ptr a
     {
         const std::string caller = args->GetCallerBusName();
 
-        signals_->LogInfo("Unset configuration override '" + name + "' by UID "
-                          + std::to_string(creds_qry_->GetUID(caller)));
+        signals_->LogInfo("Unset configuration override {:?} by UID {}",
+                          name,
+                          creds_qry_->GetUID(caller));
     }
     else
     {
-        throw DBus::Object::Method::Exception("Override '" + name + "' has not been set");
+        throw DBus::Object::Method::Exception(fmt::format(
+            FMT_COMPILE("Override {:?} has not been set"), name));
     }
 
     update_persistent_file();
@@ -886,7 +894,7 @@ void Configuration::method_access_grant(DBus::Object::Method::Arguments::Ptr arg
         throw DBus::Object::Method::Exception(excp.GetRawError());
     }
 
-    signals_->LogInfo("Granted access to " + lookup_username(uid) + " on " + GetPath());
+    signals_->LogInfo("Granted access to {} on {}", lookup_username(uid), GetPath());
 
     update_persistent_file();
 }
@@ -907,7 +915,7 @@ void Configuration::method_access_revoke(DBus::Object::Method::Arguments::Ptr ar
         throw DBus::Object::Method::Exception(excp.GetRawError());
     }
 
-    signals_->LogInfo("Revoked access from " + lookup_username(uid) + " on " + GetPath());
+    signals_->LogInfo("Revoked access from {} on {}", lookup_username(uid), GetPath());
 
     update_persistent_file();
 }
@@ -931,7 +939,7 @@ void Configuration::method_remove()
     {
         if (std::remove(persistent_file_.c_str()) != 0)
         {
-            signals_->LogError("Failed to delete profile file: " + std::string(::strerror(errno)));
+            signals_->LogError("Failed to delete profile file: {}", ::strerror(errno));
         };
     }
 
@@ -947,8 +955,8 @@ Override Configuration::set_override(const std::string &key, GVariant *value)
 
     if (!o)
     {
-        throw DBus::Object::Method::Exception("Invalid override key '"
-                                              + std::string(key) + "'");
+        throw DBus::Object::Method::Exception(fmt::format(
+            FMT_COMPILE("Invalid override key {:?}"), key));
     }
 
     // Ensure that a previous override value is removed
@@ -960,8 +968,10 @@ Override Configuration::set_override(const std::string &key, GVariant *value)
     {
         if (!std::holds_alternative<std::string>(o->value))
         {
-            throw DBus::Object::Method::Exception("(SetOverride) Invalid override data type for '"
-                                                  + key + "': " + g_type);
+            throw DBus::Object::Method::Exception(fmt::format(
+                FMT_COMPILE("(SetOverride) Invalid override data type for {:?}: {}"),
+                key,
+                g_type));
         }
 
         std::string v = filter_ctrl_chars(glib2::Value::Get<std::string>(value), true);
@@ -971,13 +981,16 @@ Override Configuration::set_override(const std::string &key, GVariant *value)
     {
         if (!std::holds_alternative<bool>(o->value))
         {
-            throw DBus::Object::Method::Exception("(SetOverride) Invalid override data type for '"
-                                                  + key + "': " + g_type);
+            throw DBus::Object::Method::Exception(fmt::format(
+                FMT_COMPILE("(SetOverride) Invalid override data type for {:?}: {}"),
+                key,
+                g_type));
         }
         return set_override(key, glib2::Value::Get<bool>(value));
     }
 
-    throw DBus::Object::Method::Exception("Unsupported override data type: " + g_type);
+    throw DBus::Object::Method::Exception(fmt::format(
+        FMT_COMPILE("Unsupported override data type: {}"), g_type));
 }
 
 
