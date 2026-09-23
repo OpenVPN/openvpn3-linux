@@ -19,6 +19,7 @@
 #include "common/cmdargparser.hpp"
 #include "sessionmgr/proxy-sessionmgr.hpp"
 #include "../../arghelpers.hpp"
+#include "dbus-connection.hpp"
 #include "helpers.hpp"
 
 using namespace ovpn3cli::session;
@@ -66,7 +67,7 @@ static int cmd_session_stats(ParsedArgs::Ptr args)
 
     try
     {
-        auto dbuscon = DBus::Connection::Create(DBus::BusType::SYSTEM);
+        auto dbuscon = DBus::Connection::Create(CLI_DBUS_BUSTYPE);
         auto sessmgr = SessionManager::Proxy::Manager::Create(dbuscon);
 
         DBus::Object::Path sesspath{};

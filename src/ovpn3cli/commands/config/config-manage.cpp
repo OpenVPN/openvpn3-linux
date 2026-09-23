@@ -20,6 +20,7 @@
 
 #include "common/cmdargparser.hpp"
 #include "common/lookup.hpp"
+#include "dbus-connection.hpp"
 #include "dbus/constants.hpp"
 #include "configmgr/proxy-configmgr.hpp"
 #include "sessionmgr/proxy-sessionmgr.hpp"
@@ -279,7 +280,7 @@ static int cmd_config_manage(ParsedArgs::Ptr args)
                                                 "(--path, --config)");
     }
 
-    auto dbuscon = DBus::Connection::Create(DBus::BusType::SYSTEM);
+    auto dbuscon = DBus::Connection::Create(CLI_DBUS_BUSTYPE);
 
     std::string path = (args->Present("config")
                             ? retrieve_config_path("config-manage",

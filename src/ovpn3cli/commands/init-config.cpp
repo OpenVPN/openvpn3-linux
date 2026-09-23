@@ -2,8 +2,8 @@
 //
 //  SPDX-License-Identifier: AGPL-3.0-only
 //
-//  Copyright (C) 2022 - 2023  OpenVPN Inc <sales@openvpn.net>
-//  Copyright (C) 2022 - 2023  David Sommerseth <davids@openvpn.net>
+//  Copyright (C) 2022-  OpenVPN Inc <sales@openvpn.net>
+//  Copyright (C) 2022-  David Sommerseth <davids@openvpn.net>
 //
 //
 
@@ -29,6 +29,7 @@
 
 #include "common/cmdargparser.hpp"
 #include "common/lookup.hpp"
+#include "dbus-connection.hpp"
 #include "log/service-configfile.hpp"
 #include "netcfg/netcfg-configfile.hpp"
 #include "netcfg/dns/resolvconf-file.hpp"
@@ -681,7 +682,7 @@ int cmd_initcfg(ParsedArgs::Ptr args)
                   << (setupcfg.overwrite ? "OVERWRITTEN" : "preserved") << std::endl;
     }
 
-    auto dbusconn = DBus::Connection::Create(DBus::BusType::SYSTEM);
+    auto dbusconn = DBus::Connection::Create(CLI_DBUS_BUSTYPE);
 
     // Find the proper UID and GID values for the openvpn user and group
     get_openvpn_uid_gid(setupcfg);

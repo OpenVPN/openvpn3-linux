@@ -2,8 +2,8 @@
 //
 //  SPDX-License-Identifier: AGPL-3.0-only
 //
-//  Copyright (C) 2019 - 2023  OpenVPN Inc <sales@openvpn.net>
-//  Copyright (C) 2019 - 2023  David Sommerseth <davids@openvpn.net>
+//  Copyright (C) 2019-  OpenVPN Inc <sales@openvpn.net>
+//  Copyright (C) 2019-  David Sommerseth <davids@openvpn.net>
 //
 
 /**
@@ -18,11 +18,27 @@
  *         OVPN3CLI_COMMANDS_LIST to be defined in advance.
  */
 
+#include "build-config.h"
+
 #include <future>
+#include <gdbuspp/connection.hpp>
 #include <gdbuspp/exceptions.hpp>
 #include <gdbuspp/mainloop.hpp>
+
 #include "common/cmdargparser.hpp"
 
+
+/**
+ *  Global variable, exported via dbus-connection.hpp
+ *
+ *  Used to allow the openvpn3/openvpn3-admin commands
+ *  to access services running on the user's session bus
+ *  by request.
+ *
+ *  It defaults to the system bus and cannot be changed
+ *  unless the OPENVPN_DEBUG macro has been enabled
+ */
+DBus::BusType CLI_DBUS_BUSTYPE = DBus::BusType::SYSTEM;
 
 /**
  *   Container used to synchronize the execution between
@@ -87,6 +103,15 @@ int main(int argc, char **argv)
 {
     Commands cmds(OVPN3CLI_PROGNAME,
                   OVPN3CLI_PROGDESCR);
+
+
+#ifdef OPENVPN_DEBUG
+    if (getenv("O3_CLI_USE_DBUS_SESSION"))
+    {
+        CLI_DBUS_BUSTYPE = DBus::BusType::SESSION;
+        fmt::print("-- INFO --  Using Session D-Bus\n\n");
+    }
+#endif
 
     // Register commands
     for (const auto &cmd : registered_commands)

@@ -20,6 +20,7 @@
 #include "common/cmdargparser.hpp"
 #include "log/service-configfile.hpp"
 #include "log/proxy-log.hpp"
+#include "dbus-connection.hpp"
 #include "../arghelpers.hpp"
 
 
@@ -277,7 +278,7 @@ static int cmd_log_service(ParsedArgs::Ptr args)
 {
     try
     {
-        auto dbuscon = DBus::Connection::Create(DBus::BusType::SYSTEM);
+        auto dbuscon = DBus::Connection::Create(CLI_DBUS_BUSTYPE);
         try
         {
             std::vector<std::string> cfgopts = {"config-show",

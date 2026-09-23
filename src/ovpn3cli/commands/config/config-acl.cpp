@@ -20,6 +20,7 @@
 
 #include "common/cmdargparser.hpp"
 #include "common/lookup.hpp"
+#include "dbus-connection.hpp"
 #include "dbus/constants.hpp"
 #include "configmgr/proxy-configmgr.hpp"
 #include "sessionmgr/proxy-sessionmgr.hpp"
@@ -70,7 +71,7 @@ static int cmd_config_acl(ParsedArgs::Ptr args)
     OpenVPN3ConfigurationProxy::Ptr conf = nullptr;
     try
     {
-        dbuscon = DBus::Connection::Create(DBus::BusType::SYSTEM);
+        dbuscon = DBus::Connection::Create(CLI_DBUS_BUSTYPE);
         std::string path = (args->Present("config")
                                 ? retrieve_config_path("config-acl",
                                                        args->GetValue("config", 0),

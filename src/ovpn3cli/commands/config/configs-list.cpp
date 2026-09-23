@@ -20,6 +20,7 @@
 
 #include "common/cmdargparser.hpp"
 #include "common/lookup.hpp"
+#include "dbus-connection.hpp"
 #include "dbus/constants.hpp"
 #include "configmgr/proxy-configmgr.hpp"
 #include "../../arghelpers.hpp"
@@ -39,7 +40,7 @@
  */
 static int cmd_configs_list(ParsedArgs::Ptr args)
 {
-    auto dbuscon = DBus::Connection::Create(DBus::BusType::SYSTEM);
+    auto dbuscon = DBus::Connection::Create(CLI_DBUS_BUSTYPE);
     OpenVPN3ConfigurationProxy confmgr(dbuscon,
                                        Constants::GenPath("configuration"));
 

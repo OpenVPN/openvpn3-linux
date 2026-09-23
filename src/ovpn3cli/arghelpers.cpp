@@ -23,6 +23,7 @@
 #include "common/cmdargparser.hpp"
 #include "sessionmgr/proxy-sessionmgr.hpp"
 #include "arghelpers.hpp"
+#include "dbus-connection.hpp"
 
 /**
  * Retrieves a list of available configuration paths
@@ -31,7 +32,7 @@
  */
 std::string arghelper_config_paths()
 {
-    auto dbuscon = DBus::Connection::Create(DBus::BusType::SYSTEM);
+    auto dbuscon = DBus::Connection::Create(CLI_DBUS_BUSTYPE);
     OpenVPN3ConfigurationProxy confmgr(dbuscon,
                                        Constants::GenPath("configuration"));
 
@@ -84,7 +85,7 @@ std::string arghelper_config_names_dbus(DBus::Connection::Ptr dbuscon)
 
 std::string arghelper_config_names()
 {
-    auto dbuscon = DBus::Connection::Create(DBus::BusType::SYSTEM);
+    auto dbuscon = DBus::Connection::Create(CLI_DBUS_BUSTYPE);
     return arghelper_config_names_dbus(dbuscon);
 }
 
@@ -96,7 +97,7 @@ std::string arghelper_config_names()
  */
 std::string arghelper_session_paths()
 {
-    auto dbuscon = DBus::Connection::Create(DBus::BusType::SYSTEM);
+    auto dbuscon = DBus::Connection::Create(CLI_DBUS_BUSTYPE);
     auto sessmgr = SessionManager::Proxy::Manager::Create(dbuscon);
 
     std::stringstream res;
@@ -114,7 +115,7 @@ std::string arghelper_session_paths()
 
 std::string arghelper_managed_interfaces()
 {
-    auto dbuscon = DBus::Connection::Create(DBus::BusType::SYSTEM);
+    auto dbuscon = DBus::Connection::Create(CLI_DBUS_BUSTYPE);
     auto sessmgr = SessionManager::Proxy::Manager::Create(dbuscon);
 
     std::stringstream res;
@@ -165,7 +166,7 @@ std::string arghelper_config_names_sessions_dbus(DBus::Connection::Ptr dbuscon)
 
 std::string arghelper_config_names_sessions()
 {
-    auto dbuscon = DBus::Connection::Create(DBus::BusType::SYSTEM);
+    auto dbuscon = DBus::Connection::Create(CLI_DBUS_BUSTYPE);
     return arghelper_config_names_sessions_dbus(dbuscon);
 }
 
@@ -249,7 +250,7 @@ DBus::Object::Path retrieve_config_path(const std::string &cmd,
 {
     auto conn = (dbusconn
                      ? dbusconn
-                     : DBus::Connection::Create(DBus::BusType::SYSTEM));
+                     : DBus::Connection::Create(CLI_DBUS_BUSTYPE));
     OpenVPN3ConfigurationProxy cfgmgr(conn,
                                       Constants::GenPath("configuration"));
 

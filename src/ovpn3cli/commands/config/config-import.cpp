@@ -26,6 +26,7 @@
 
 #include "build-config.h"
 #include "common/cmdargparser.hpp"
+#include "dbus-connection.hpp"
 
 #include "configmgr/proxy-configmgr.hpp"
 #include "../../arghelpers.hpp"
@@ -179,7 +180,7 @@ static int cmd_config_import(ParsedArgs::Ptr args)
         };
         std::string name = (args->Present("name") ? args->GetValue("name", 0)
                                                   : args->GetValue("config", 0));
-        auto dbuscon = DBus::Connection::Create(DBus::BusType::SYSTEM);
+        auto dbuscon = DBus::Connection::Create(CLI_DBUS_BUSTYPE);
         std::string path = import_config(dbuscon,
                                          args->GetValue("config", 0),
                                          name,

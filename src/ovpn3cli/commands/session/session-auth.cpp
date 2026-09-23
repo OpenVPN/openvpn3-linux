@@ -20,6 +20,7 @@
 #include "common/cmdargparser.hpp"
 #include "events/status.hpp"
 #include "sessionmgr/proxy-sessionmgr.hpp"
+#include "dbus-connection.hpp"
 #include "../../arghelpers.hpp"
 
 using namespace ovpn3cli::session;
@@ -35,7 +36,7 @@ using namespace ovpn3cli::session;
  */
 static std::string arghelper_auth_req()
 {
-    auto dbuscon = DBus::Connection::Create(DBus::BusType::SYSTEM);
+    auto dbuscon = DBus::Connection::Create(CLI_DBUS_BUSTYPE);
     auto smprx = SessionManager::Proxy::Manager::Create(dbuscon);
     std::ostringstream res;
 
@@ -62,7 +63,7 @@ static std::string arghelper_auth_req()
  */
 static int cmd_session_auth_complete(const pid_t authid)
 {
-    auto dbuscon = DBus::Connection::Create(DBus::BusType::SYSTEM);
+    auto dbuscon = DBus::Connection::Create(CLI_DBUS_BUSTYPE);
     auto smprx = SessionManager::Proxy::Manager::Create(dbuscon);
     SessionManager::Proxy::Session::Ptr session = nullptr;
     for (const auto &s : smprx->FetchAvailableSessions())
@@ -131,7 +132,7 @@ static int cmd_session_auth(ParsedArgs::Ptr args)
     //
     // List all running sessions requiring user authentication interaction
     //
-    auto dbuscon = DBus::Connection::Create(DBus::BusType::SYSTEM);
+    auto dbuscon = DBus::Connection::Create(CLI_DBUS_BUSTYPE);
     auto smprx = SessionManager::Proxy::Manager::Create(dbuscon);
 
     // Retrieve a list of all sessions requiring user interaction

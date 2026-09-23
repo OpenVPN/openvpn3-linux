@@ -20,6 +20,7 @@
 #include "events/status.hpp"
 #include "configmgr/proxy-configmgr.hpp"
 #include "sessionmgr/proxy-sessionmgr.hpp"
+#include "dbus-connection.hpp"
 
 
 /**
@@ -35,7 +36,7 @@
  */
 static int cmd_sessions_list(ParsedArgs::Ptr args)
 {
-    auto dbuscon = DBus::Connection::Create(DBus::BusType::SYSTEM);
+    auto dbuscon = DBus::Connection::Create(CLI_DBUS_BUSTYPE);
     auto sessmgr = SessionManager::Proxy::Manager::Create(dbuscon);
 
     bool first = true;

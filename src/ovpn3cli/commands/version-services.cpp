@@ -24,6 +24,7 @@
 #include "log/proxy-log.hpp"
 #include "netcfg/proxy-netcfg-mgr.hpp"
 #include "sessionmgr/proxy-sessionmgr.hpp"
+#include "dbus-connection.hpp"
 
 
 class ServiceProxy
@@ -63,7 +64,7 @@ ServiceProxy::ServiceProxy(DBus::Connection::Ptr dbusconn,
 {
     try
     {
-        proxy = DBus::Proxy::Client::Create(dbusconn, srvbusname);
+        proxy = DBus::Proxy::Client::Create(dbusconn, srvbusname, 3);
         service_tgt = DBus::Proxy::TargetPreset::Create(srvpath, srvinterface);
         prxqry = DBus::Proxy::Utils::Query::Create(proxy);
         credsqry = DBus::Credentials::Query::Create(dbusconn);
@@ -143,7 +144,7 @@ int cmd_version_services(ParsedArgs::Ptr args)
         std::cout << "OpenVPN 3 D-Bus services:" << std::endl
                   << std::endl;
 
-        auto dbusconn = DBus::Connection::Create(DBus::BusType::SYSTEM);
+        auto dbusconn = DBus::Connection::Create(CLI_DBUS_BUSTYPE);
 
         ServiceProxy backendstart(dbusconn,
                                   Constants::GenServiceName("backends"),

@@ -19,6 +19,7 @@
 #include "common/cmdargparser.hpp"
 #include "common/lookup.hpp"
 #include "sessionmgr/proxy-sessionmgr.hpp"
+#include "dbus-connection.hpp"
 #include "../../arghelpers.hpp"
 
 
@@ -61,7 +62,7 @@ static int cmd_session_acl(ParsedArgs::Ptr args)
 
     try
     {
-        auto dbuscon = DBus::Connection::Create(DBus::BusType::SYSTEM);
+        auto dbuscon = DBus::Connection::Create(CLI_DBUS_BUSTYPE);
         auto sessmgr = SessionManager::Proxy::Manager::Create(dbuscon);
 
         std::string sesspath = "";

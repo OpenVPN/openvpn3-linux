@@ -21,12 +21,13 @@
 #include "netcfg/netcfg-changeevent.hpp"
 #include "netcfg/netcfg-configfile.hpp"
 #include "netcfg/proxy-netcfg-mgr.hpp"
+#include "dbus-connection.hpp"
 
 
 
 int cmd_netcfg_service(ParsedArgs::Ptr args)
 {
-    auto dbuscon = DBus::Connection::Create(DBus::BusType::SYSTEM);
+    auto dbuscon = DBus::Connection::Create(CLI_DBUS_BUSTYPE);
     NetCfgProxy::Manager::Ptr prx;
 
     try
@@ -238,7 +239,7 @@ int cmd_netcfg_service(ParsedArgs::Ptr args)
 
 std::string arghelper_netcfg_subscribers()
 {
-    auto dbuscon = DBus::Connection::Create(DBus::BusType::SYSTEM);
+    auto dbuscon = DBus::Connection::Create(CLI_DBUS_BUSTYPE);
     auto prx = NetCfgProxy::Manager::Create(dbuscon);
 
     auto subscr_list = prx->NotificationSubscriberList();

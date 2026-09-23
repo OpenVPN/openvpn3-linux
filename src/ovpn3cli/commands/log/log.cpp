@@ -15,6 +15,7 @@
 #include <gdbuspp/connection.hpp>
 
 #include "common/cmdargparser.hpp"
+#include "dbus-connection.hpp"
 #include "../../arghelpers.hpp"
 
 #include "log-attach.hpp"
@@ -44,7 +45,7 @@ static int cmd_log(ParsedArgs::Ptr args)
 
     // Prepare the main loop which will listen for Log events and process them
     auto mainloop = DBus::MainLoop::Create();
-    auto dbuscon = DBus::Connection::Create(DBus::BusType::SYSTEM);
+    auto dbuscon = DBus::Connection::Create(CLI_DBUS_BUSTYPE);
     auto logattach = LogAttach::Create(mainloop, dbuscon);
 
     if (args->Present("log-level"))
@@ -74,7 +75,7 @@ static int cmd_log(ParsedArgs::Ptr args)
 
 std::string arghelper_log_config_names()
 {
-    auto dbuscon = DBus::Connection::Create(DBus::BusType::SYSTEM);
+    auto dbuscon = DBus::Connection::Create(CLI_DBUS_BUSTYPE);
     return arghelper_config_names_dbus(dbuscon)
            + arghelper_config_names_sessions_dbus(dbuscon);
 }

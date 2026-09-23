@@ -25,6 +25,7 @@ using namespace openvpn;
 #include "common/cmdargparser.hpp"
 #include "common/lookup.hpp"
 #include "sessionmgr/proxy-sessionmgr.hpp"
+#include "dbus-connection.hpp"
 #include "../arghelpers.hpp"
 
 
@@ -39,8 +40,9 @@ static std::vector<std::string> get_running_sessions(DBus::Connection::Ptr dbusc
     while (nullptr != node)
     {
         const char *name = node->Attribute("name");
-        std::string session_path = Constants::GenPath("sessions") + "/"
-                                   + std::string(name);
+        std::string session_path = fmt::format("{}/{}",
+                                               Constants::GenPath("sessions"),
+                                               name);
         paths.push_back(session_path);
 
         node = Xml::next_sibling(node);
@@ -70,7 +72,7 @@ static void list_running_sessions(bool verbose)
                                "This must be run as root");
     }
 
-    auto dbuscon = DBus::Connection::Create(DBus::BusType::SYSTEM);
+    auto dbuscon = DBus::Connection::Create(CLI_DBUS_BUSTYPE);
     try
     {
         bool first = true;
