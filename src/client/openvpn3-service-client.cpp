@@ -66,13 +66,24 @@ using namespace openvpn;
 class ClientException : public DBus::Object::Method::Exception
 {
   public:
-    ClientException(const std::string &method,
-                    const std::string &msg,
-                    const std::string &err_domain = "net.openvpn.v3.error.client",
-                    GError *gliberr = nullptr)
-        : DBus::Object::Method::Exception(msg, gliberr)
+    ClientException(const std::string &msg)
+        : DBus::Object::Method::Exception(msg, nullptr)
     {
-        DBus::Exception::error_domain = err_domain;
+        DBus::Exception::error_domain = "net.openvpn.v3.error.client";
+    }
+
+    template <typename... Args>
+        requires(sizeof...(Args) >= 1)
+    ClientException(fmt::format_string<Args...> fmtstr, Args &&...args)
+        : DBus::Object::Method::Exception(fmt::vformat(fmtstr, fmt::make_format_args(args...)), nullptr)
+    {
+        DBus::Exception::error_domain = "net.openvpn.v3.error.client";
+    }
+
+    ClientException &SetErrorDomain(const std::string &errdom)
+    {
+        DBus::Exception::error_domain = errdom;
+        return *this;
     }
 };
 
@@ -145,16 +156,14 @@ class BackendClientObject : public DBus::Object::Base
                   {
                       if (self->userinputq && !self->userinputq->QueueAllDone())
                       {
-                          throw ClientException("Ready",
-                                                "Missing user credentials",
-                                                "net.openvpn.v3.error.ready");
+                          throw ClientException("Missing user credentials")
+                              .SetErrorDomain("net.openvpn.v3.error.ready");
                       }
                       if (self->vpnclient
                           && StatusMinor::SESS_AUTH_URL == self->vpnclient->GetRunStatus())
                       {
-                          throw ClientException("Ready",
-                                                "Pending web authentication",
-                                                "net.openvpn.v3.error.ready");
+                          throw ClientException("Pending web authentication")
+                              .SetErrorDomain("net.openvpn.v3.error.ready");
                       }
                       args->SetMethodReturn(nullptr);
                   });
@@ -605,9 +614,8 @@ class BackendClientObject : public DBus::Object::Base
     {
         if (registered)
         {
-            throw ClientException("RegistrationConfirmation",
-                                  "Backend service is already registered",
-                                  "net.openvpn.v3.error.be-registration");
+            throw ClientException("Backend service is already registered")
+                .SetErrorDomain("net.openvpn.v3.error.be-registration");
         }
 
         glib2::Utils::checkParams(__func__, params, "(soo)", 3);
@@ -642,9 +650,8 @@ class BackendClientObject : public DBus::Object::Base
             }
             catch (ClientException &excp)
             {
-                signal->LogFATAL(fmt::format("Failed to initialize client: {}",
-                                             excp.GetRawError()));
-                throw ClientException("Registration confirmation", excp.GetRawError());
+                signal->LogFATAL("Failed to initialize client: {}", excp.GetRawError());
+                throw ClientException("{}", excp.GetRawError());
             }
 
             signal->LogVerb2("Assigned session path: {}", session_path);
@@ -652,9 +659,8 @@ class BackendClientObject : public DBus::Object::Base
         }
         else
         {
-            throw ClientException("RegistrationConfirmation",
-                                  "Invalid registration token",
-                                  "net.openvpn.v3.error.be-registration");
+            throw ClientException("Invalid registration token")
+                .SetErrorDomain("net.openvpn.v3.error.be-registration");
         }
     }
 
@@ -664,8 +670,7 @@ class BackendClientObject : public DBus::Object::Base
         // This starts the connection against a VPN server
         if (!registered)
         {
-            throw ClientException("Connect",
-                                  "Backend service is not initialized");
+            throw ClientException("Backend service is not initialized");
         }
 
         // This re-initializes the client object.  If we have already
@@ -703,8 +708,7 @@ class BackendClientObject : public DBus::Object::Base
                     if (i > 5)
                     {
                         // If several attempts was tried, exit to avoid blocking
-                        throw ClientException("Connect",
-                                              "Session is changing connection state, "
+                        throw ClientException("Session is changing connection state, "
                                               "but times out");
                     }
                     sleep(1);
@@ -744,15 +748,13 @@ class BackendClientObject : public DBus::Object::Base
             signal->StatusChange(Events::Status(StatusMajor::CONNECTION,
                                                 StatusMinor::PROC_KILLED,
                                                 excp.GetRawError()));
-            signal->LogFATAL(fmt::format("Failed to initialize client: {}",
-                                         excp.GetRawError()));
-            throw ClientException("Connect", excp.GetRawError());
+            signal->LogFATAL("Failed to initialize client: {}", excp.GetRawError());
+            throw ClientException("{}", excp.GetRawError());
         }
 
         if (userinputq && !userinputq->QueueAllDone())
         {
-            throw ClientException("Connect",
-                                  "Required user input not provided");
+            throw ClientException("Required user input not provided");
         }
         signal->LogInfo("Starting connection");
         connect();
@@ -767,14 +769,12 @@ class BackendClientObject : public DBus::Object::Base
 
         if (!registered || !vpnclient)
         {
-            throw ClientException("Pause",
-                                  "Backend service is not initialized");
+            throw ClientException("Backend service is not initialized");
         }
 
         if (paused)
         {
-            throw ClientException("Pause",
-                                  "Connection is already paused");
+            throw ClientException("Connection is already paused");
         }
 
         glib2::Utils::checkParams(__func__, params, "(s)", 1);
@@ -799,14 +799,12 @@ class BackendClientObject : public DBus::Object::Base
 
         if (!registered || !vpnclient)
         {
-            throw ClientException("Resume",
-                                  "Backend service is not initialized");
+            throw ClientException("Backend service is not initialized");
         }
 
         if (!paused)
         {
-            throw ClientException("Resume",
-                                  "Connection is not paused");
+            throw ClientException("Connection is not paused");
         }
 
         signal->LogInfo("Resuming connection");
@@ -827,8 +825,7 @@ class BackendClientObject : public DBus::Object::Base
         {
 
             signal->Debug("variables: registered={}", registered);
-            throw ClientException("Restart",
-                                  "Backend service is not initialized");
+            throw ClientException("Backend service is not initialized");
         }
         signal->LogInfo("Restarting connection");
         signal->StatusChange(Events::Status(StatusMajor::CONNECTION,
@@ -880,15 +877,13 @@ class BackendClientObject : public DBus::Object::Base
         {
             if (!registered || !vpnclient)
             {
-                throw ClientException("connect()",
-                                      "Session object not properly registered or not initialized");
+                throw ClientException("Session object not properly registered or not initialized");
             }
 
             if (!userinputq)
             {
                 signal->LogCritical("User-Input queue system inaccessible.");
-                throw ClientException("connect()",
-                                      "userinput queue integration released unexpectedly");
+                throw ClientException("userinput queue integration released unexpectedly");
             }
 
             bool provide_creds = false;
@@ -950,9 +945,7 @@ class BackendClientObject : public DBus::Object::Base
                 ClientAPI::Status cred_res = vpnclient->provide_creds(creds);
                 if (cred_res.error)
                 {
-                    throw ClientException("connect()",
-                                          fmt::format(FMT_COMPILE("Credentials error: {}"),
-                                                      cred_res.message));
+                    throw ClientException("Credentials error: {}", cred_res.message);
                 }
 
                 signal->LogVerb1("Username/password provided successfully for {:?}",
@@ -1011,13 +1004,11 @@ class BackendClientObject : public DBus::Object::Base
                     }
                     catch (const openvpn::Exception &excp)
                     {
-                        signal->LogFATAL(fmt::format("[openvpn::Exception] {}",
-                                                     excp.what()));
+                        signal->LogFATAL("[openvpn::Exception] {}", excp.what());
                     }
                     catch (const std::exception &excp)
                     {
-                        signal->LogFATAL(fmt::format("[exception] {}",
-                                                     excp.what()));
+                        signal->LogFATAL("[exception] {}", excp.what());
                     }
                 }));
         }
@@ -1026,8 +1017,8 @@ class BackendClientObject : public DBus::Object::Base
             signal->StatusChange(Events::Status(StatusMajor::CONNECTION,
                                                 StatusMinor::PROC_KILLED,
                                                 err.what()));
-            signal->LogFATAL(fmt::format("Client thread exception: {}", err.what()));
-            throw ClientException("connect()", err.what());
+            signal->LogFATAL("Client thread exception: {}", err.what());
+            throw ClientException("{}", err.what());
         }
     }
 
@@ -1039,8 +1030,7 @@ class BackendClientObject : public DBus::Object::Base
     {
         if (vpnconfig.content.empty())
         {
-            throw ClientException(__func__,
-                                  "No configuration profile has been parsed");
+            throw ClientException("No configuration profile has been parsed");
         }
 
         // Create a new VPN client object, which is handling the
@@ -1078,9 +1068,8 @@ class BackendClientObject : public DBus::Object::Base
         }
         catch (const std::exception &excp)
         {
-            throw ClientException(__func__,
-                                  fmt::format("Configuration pre-parsing failed: {}",
-                                              excp.what()));
+            throw ClientException("Configuration pre-parsing failed: {}",
+                                  excp.what());
         }
 
         //
@@ -1173,8 +1162,7 @@ class BackendClientObject : public DBus::Object::Base
                                statusmsg));
             signal->Debug(statusmsg);
             vpnclient = nullptr;
-            throw ClientException(__func__,
-                                  "Configuration parsing failed: {}",
+            throw ClientException("Configuration parsing failed: {}",
                                   cfgeval.message);
         }
 
@@ -1183,7 +1171,7 @@ class BackendClientObject : public DBus::Object::Base
             std::string errmsg = "Failed to parse configuration: "
                                  "Configuration requires external PKI which is not implemented yet.";
             signal->LogError(errmsg);
-            throw ClientException(__func__, errmsg);
+            throw ClientException("{}", errmsg);
         }
 
         signal->StatusChange(
@@ -1302,9 +1290,8 @@ class BackendClientObject : public DBus::Object::Base
         catch (std::exception &e)
         {
             // This should normally not happen
-            signal->LogFATAL(fmt::format(
-                "** EXCEPTION ** openvpn3-service-client/fetch_config(): {}",
-                e.what()));
+            signal->LogFATAL("** EXCEPTION ** openvpn3-service-client/fetch_config(): {}",
+                             e.what());
         }
         return config_name;
     }

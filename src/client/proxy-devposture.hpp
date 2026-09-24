@@ -48,6 +48,14 @@ class Exception : public std::exception
         : error(err)
     {
     }
+
+    template <typename... Args>
+        requires(sizeof...(Args) >= 1)
+    Exception(fmt::format_string<Args...> fmtstr,
+              Args &&...args)
+        : error(fmt::vformat(fmtstr, fmt::make_format_args(args...)))
+    {
+    }
     ~Exception() noexcept = default;
 
     const char *what() const noexcept
@@ -94,7 +102,7 @@ class Handler
         }
         catch (const DBus::Proxy::Exception &e)
         {
-            throw Exception("Failed to retrieve registered modules: "s + e.what());
+            throw Exception("Failed to retrieve registered modules: {}", e.what());
         }
     }
 
@@ -112,7 +120,7 @@ class Handler
         }
         catch (const DBus::Proxy::Exception &e)
         {
-            throw Exception("Error during protocol lookup: "s + e.what());
+            throw Exception("Error during protocol lookup: {}", e.what());
         }
     }
 
@@ -136,7 +144,7 @@ class Handler
         }
         catch (const DBus::Proxy::Exception &e)
         {
-            throw Exception("Error while running checks: "s + e.what());
+            throw Exception("Error while running checks: {}", e.what());
         }
     }
 

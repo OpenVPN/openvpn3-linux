@@ -331,7 +331,7 @@ class NetCfgTunBuilder : public T
         catch (const DBus::Exception &excp)
         {
             signals->StatusChange(Events::Status(StatusMajor::CONNECTION, StatusMinor::CONN_FAILED));
-            signals->LogFATAL(fmt::format("Error calling NetCfgDevice::Establish(): {}", excp.what()));
+            signals->LogFATAL("Error calling NetCfgDevice::Establish(): {}", excp.what());
             try
             {
                 tun_builder_teardown(true);

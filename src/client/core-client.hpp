@@ -651,7 +651,7 @@ class CoreVPNClient : public CLIENTBASECLASS
         }
         else if (ev.fatal)
         {
-            signals->LogFATAL(fmt::format(FMT_COMPILE("[{}] {}"), ev.name, ev.info));
+            signals->LogFATAL("[{}] {}", ev.name, ev.info);
         }
     }
 

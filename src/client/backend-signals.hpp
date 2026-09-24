@@ -208,6 +208,24 @@ class BackendSignals : public LogSender
     }
 
 
+    /**
+     * Sends a FATAL log messages and kills itself, {fmt} variant
+     *
+     * This does the same as LogFATAL(std::string &), but accepts fmt::format()
+     * type styled format strings
+     *
+     * @param fmtstr  fmt::format() compatible format string.
+     * @param args    Arguments used to populate the format string.
+     */
+
+    template <typename... Args>
+        requires(sizeof...(Args) >= 1)
+    void LogFATAL(fmt::format_string<Args...> fmtstr, Args &&...args)
+    {
+        LogFATAL(fmt::vformat(fmtstr, fmt::make_format_args(args...)));
+    }
+
+
     void QuitMainloop()
     {
         if (!mainloop)
