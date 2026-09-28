@@ -177,7 +177,7 @@ TEST_F(ConfigurationFile, setval_integer)
     ASSERT_FALSE(testfile->IsPresent("integer-option"))
         << "integer-option was unexpectedly present";
     testfile->SetValue("integer-option", "123");
-    Json::Value data = testfile->Generate();
+    auto data = testfile->Generate<Json::Value>();
     std::string fields_exp{"int_opt:"};
     ASSERT_EQ(get_json_member_names(data), fields_exp)
         << "Unexpected JSON members found";
@@ -192,7 +192,7 @@ TEST_F(ConfigurationFile, setval_string)
     ASSERT_FALSE(testfile->IsPresent("string-option"))
         << "string-option was unexpectedly present";
     testfile->SetValue("string-option", "test-value");
-    Json::Value data = testfile->Generate();
+    auto data = testfile->Generate<Json::Value>();
     std::string fields_exp{"str_opt:"};
     ASSERT_EQ(get_json_member_names(data), fields_exp)
         << "Unexpected JSON members found";
@@ -221,7 +221,7 @@ TEST_F(ConfigurationFile, setval_present)
     for (const auto &val : testvals)
     {
         testfile->SetValue("present-option", val.first);
-        Json::Value parsed = testfile->Generate();
+        auto parsed = testfile->Generate<Json::Value>();
 
         EXPECT_TRUE(parsed["present_opt"].asBool() == val.second)
             << "Unexpected value for" << val.first << " returned: "
@@ -230,7 +230,7 @@ TEST_F(ConfigurationFile, setval_present)
     }
 
     // Check for an not-present option
-    Json::Value parsed = testfile->Generate();
+    auto parsed = testfile->Generate<Json::Value>();
     EXPECT_TRUE(parsed["not_present"].asString() == "")
         << "Unexpected value for 'not-present-option returned: "
         << parsed["not_present"].asString() << std::endl
@@ -296,7 +296,7 @@ TEST_F(ConfigurationFile, write_all)
     Json::Value data;
     buf >> data;
 
-    Json::Value testdata = testfile->Generate();
+    auto testdata = testfile->Generate<Json::Value>();
 
     // Compare data found in the saved file with
     // what have in the test object
@@ -405,7 +405,7 @@ TEST_F(ConfigurationFile, load_file_additional)
         << "Unexpected field found";
 
 
-    Json::Value parsed = testfile->Generate();
+    Json::Value parsed = testfile->Generate<Json::Value>();
     auto members = parsed.getMemberNames();
     EXPECT_TRUE(std::find(members.begin(),
                           members.end(),

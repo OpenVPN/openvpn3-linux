@@ -13,9 +13,11 @@
  *         integrate easily with the SingleCommand command line parser
  */
 
+#include "build-config.h"
+
 #include <algorithm>
 #include <fstream>
-#include <sstream>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -53,6 +55,32 @@ OptionMapEntry::OptionMapEntry(const std::string &option,
 {
 }
 
+OptionMapEntry::operator std::string() const
+{
+    std::string ret;
+    if (present)
+    {
+        switch (type)
+        {
+        case OptionValueType::Int:
+        case OptionValueType::String:
+            ret = fmt::format("{}: {}\n", description, value);
+            break;
+
+        case OptionValueType::Present:
+            if (present)
+            {
+                ret = fmt::format("{}: {}\n", description, present_value ? "Yes" : "No");
+            }
+            else
+            {
+                ret = fmt::format("{}: (not set)\n", description);
+            }
+            break;
+        }
+    }
+    return ret;
+}
 
 
 //
@@ -120,37 +148,37 @@ void File::Load(const fs::path &cfgfile)
         throw ConfigFileException("No configuration filename provided");
     }
 
-    std::ifstream cfgs(fname);
-    if (cfgs.eof() || cfgs.fail())
+    std::ifstream cfgs(fname, std::ios::binary);
+    if (!cfgs.is_open())
     {
         throw ConfigFileException(fname, "Could not open file");
     }
 
-    // Read the configuration file
-    std::string line;
-    std::stringstream buf;
-    while (std::getline(cfgs, line))
-    {
-        buf << line << std::endl;
-    }
+    // Read the whole configuration file into memory
+    const std::string data((std::istreambuf_iterator<char>(cfgs)),
+                           std::istreambuf_iterator<char>());
 
     // Don't try to parse an empty file
-    if (0 == buf.tellp())
+    if (data.empty())
     {
         return;
     }
 
-    // Parse the configuration file
+    // Prepare a JSON string parser
+    Json::CharReaderBuilder builder;
+    builder["collectComments"] = true; // preserve comments for Save()
+    const std::unique_ptr<Json::CharReader> reader{builder.newCharReader()};
+
+    // Parse the JSON string buffer into a Json::Value object
     Json::Value jcfg;
-    try
+    std::string errs;
+    if (!reader->parse(data.data(), data.data() + data.size(), &jcfg, &errs))
     {
-        buf >> jcfg;
-        Parse(jcfg);
+        throw ConfigFileException(fname,
+                                  fmt::format(FMT_COMPILE("Error parsing file: {}"),
+                                              errs));
     }
-    catch (const Json::Exception &excp)
-    {
-        throw ConfigFileException(fname, "Error parsing file:" + std::string(excp.what()));
-    }
+    Parse(jcfg);
 }
 
 
@@ -373,33 +401,6 @@ std::vector<std::string> File::GetRelatedExclusiveOptions(const std::string opti
 }
 
 
-Json::Value File::Generate()
-{
-    configure_mapping();
-
-    Json::Value ret;
-    for (const auto &e : map)
-    {
-        if (e.present)
-        {
-            if (OptionValueType::Present == e.type)
-            {
-                ret[e.field_label] = e.present_value;
-            }
-            else
-            {
-                ret[e.field_label] = e.value;
-            }
-            std::string comment = std::string("//  Option --")
-                                  + e.option + " :: " + e.description;
-            ret[e.field_label].setComment(std::move(comment),
-                                          Json::CommentPlacement::commentBefore);
-        }
-    }
-    return ret;
-}
-
-
 void File::Save(const fs::path &cfgfname)
 {
     std::string fname = cfgfname.empty() ? config_filename : cfgfname;
@@ -411,7 +412,8 @@ void File::Save(const fs::path &cfgfname)
     std::ofstream cfgfile(fname);
     if (!empty())
     {
-        cfgfile << Generate() << std::endl;
+        std::string cfgdata = Generate<std::string>();
+        cfgfile.write(cfgdata.data(), cfgdata.size());
     }
     if (cfgfile.fail())
     {
@@ -455,14 +457,45 @@ void File::configure_mapping()
 }
 
 
+Json::Value File::generate_json() const
+{
+    Json::Value ret;
+    for (const auto &e : map)
+    {
+        if (e.present)
+        {
+            if (OptionValueType::Present == e.type)
+            {
+                ret[e.field_label] = e.present_value;
+            }
+            else
+            {
+                ret[e.field_label] = e.value;
+            }
+            ret[e.field_label].setComment(fmt::format(FMT_COMPILE("//  Option --{} :: {}"),
+                                                      e.option,
+                                                      e.description),
+                                          Json::CommentPlacement::commentBefore);
+        }
+    }
+    return ret;
+}
+
+
+std::string File::export_json_as_string(const Json::Value &jsondoc)
+{
+    Json::StreamWriterBuilder builder;
+    builder["indentation"] = "    "; // preserve current JSON format style
+    return Json::writeString(builder, jsondoc).append("\n");
+}
+
 #ifdef OPENVPN_DEBUG
 void File::Dump() const
 {
-    std::cout << "-------- DUMP -------" << std::endl;
-    for (const auto &e : map)
-    {
-        std::cout << e;
-    }
-    std::cout << "---- DUMP -- EOF ----" << std::endl;
+    fmt::print(
+        "-------- DUMP -------\n"
+        "{}"
+        "---- DUMP -- EOF ----\n",
+        fmt::join(map, ""));
 }
 #endif

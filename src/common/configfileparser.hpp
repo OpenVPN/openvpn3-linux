@@ -61,31 +61,11 @@ struct OptionMapEntry
                    const OptionValueType type);
 
 
+    explicit operator std::string() const;
+
     friend std::ostream &operator<<(std::ostream &os, const OptionMapEntry &e)
     {
-        std::string out;
-        if (e.present)
-        {
-            switch (e.type)
-            {
-            case OptionValueType::Int:
-            case OptionValueType::String:
-                out = fmt::format("{}: {}\n", e.description, e.value);
-                break;
-
-            case OptionValueType::Present:
-                if (e.present)
-                {
-                    out = fmt::format("{}: {}\n", e.description, e.present_value ? "Yes" : "No");
-                }
-                else
-                {
-                    out = fmt::format("{}: (not set)\n", e.description);
-                }
-                break;
-            }
-        }
-        return os << out;
+        return os << static_cast<std::string>(e);
     }
 
 
@@ -237,8 +217,30 @@ class File
      *
      * @return  JSON::Values containing a prepared configuration file.
      */
-    Json::Value Generate();
+    // Json::Value Generate();
 
+    /**
+     *  Generate a JSON formatted configuration file, returned as
+     *  either Json::Value or std::string
+     *
+     * @tparam T Return type - only Json::Value and std::string supported
+     * @return T <Json::Value, std::string>
+     * @throws ConfigFileException if an unsupported return type is requested
+     */
+    template <typename T>
+    T Generate()
+    {
+        configure_mapping();
+        if constexpr (std::is_same_v<T, Json::Value>)
+        {
+            return generate_json();
+        }
+        else if constexpr (std::is_same_v<T, std::string>)
+        {
+            return export_json_as_string(generate_json());
+        }
+        throw ConfigFileException("Unsupported data type");
+    }
 
     /**
      *  Writes the configuration file containing the currently set values
@@ -308,6 +310,22 @@ class File
      *  Internal helper method, ensuring the mapping has been set up
      */
     void configure_mapping();
+
+    /**
+     *  Internal helper, generates a Json::Value object containing the
+     *  current configuration
+     *
+     * @return Json::Value
+     */
+    [[nodiscard]] Json::Value generate_json() const;
+
+    /**
+     *  Internal helper, converts a Json::Value based document to std::string
+     *
+     * @param jsondoc       Json::Value document to process and convert
+     * @return std::string
+     */
+    [[nodiscard]] static std::string export_json_as_string(const Json::Value &jsondoc);
 
 }; // class File
 
