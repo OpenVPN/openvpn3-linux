@@ -15,11 +15,10 @@
 
 #pragma once
 
-#include <iomanip>
-#include <iostream>
+#include <fmt/compile.h>
+#include <fmt/format.h>
 #include <map>
 #include <memory>
-#include <sstream>
 #include <string>
 #include <vector>
 #include <cstdlib>
@@ -159,7 +158,7 @@ class ParsedArgs
      * @throws OptionsNotFound if no option was found if no_throw is false.
      */
     std::string Present(const std::vector<std::string> &optlist,
-                              bool no_throw = false) const
+                        bool no_throw = false) const
     {
         for (const auto &k : optlist)
         {
@@ -615,7 +614,9 @@ class SingleCommand
 
         std::string GetComment(const CommentPlacement &p) const
         {
-            return (p == placement ? comment + "\n" : "");
+            return (p == placement
+                        ? fmt::format(FMT_COMPILE("{}\n"), comment)
+                        : "");
         }
 
         const CommentPlacement placement;

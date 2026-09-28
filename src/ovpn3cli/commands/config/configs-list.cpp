@@ -15,6 +15,8 @@
  */
 
 #include "build-config.h"
+
+#include <iostream> // FIXME: Remove with fmt migration
 #include <json/json.h>
 #include <gdbuspp/connection.hpp>
 

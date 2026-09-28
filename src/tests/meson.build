@@ -104,6 +104,7 @@ executable('cmdparser-test',
     ],
     dependencies: [
         dep_jsoncpp,
+        dep_libfmt,
     ],
     include_directories: [include_dirs, '../..'],
 )

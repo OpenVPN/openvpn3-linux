@@ -20,6 +20,7 @@
 
 #include "build-config.h"
 
+#include <iostream> // FIXME: Remove with fmt migration
 #include <future>
 #include <gdbuspp/connection.hpp>
 #include <gdbuspp/exceptions.hpp>

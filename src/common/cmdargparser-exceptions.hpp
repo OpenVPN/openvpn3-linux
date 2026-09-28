@@ -14,8 +14,11 @@
 
 #pragma once
 
+#include <algorithm>
 #include <exception>
-#include <sstream>
+#include <fmt/compile.h>
+#include <fmt/format.h>
+#include <fmt/ranges.h>
 #include <string>
 #include <vector>
 
@@ -137,7 +140,7 @@ class OptionException : public CommandArgBaseException
      * @param option  std::string containing the name of the current option
      */
     OptionException(const std::string &option) noexcept
-        : CommandArgBaseException("--" + option),
+        : CommandArgBaseException(std::string("--").append(option)),
           option(option)
     {
     }
@@ -151,7 +154,7 @@ class OptionException : public CommandArgBaseException
      * @param msg     std::string containing the message to present to the user
      */
     OptionException(const std::string &option, const std::string &msg) noexcept
-        : CommandArgBaseException("--" + option + ": " + msg),
+        : CommandArgBaseException(fmt::format(FMT_COMPILE("--{}: {}"), option, msg)),
           option(option)
     {
     }
@@ -184,7 +187,7 @@ class OptionNotFound : public CommandArgBaseException
     }
 
     OptionNotFound(const std::string &key) noexcept
-        : CommandArgBaseException("Option '" + key + "' was not found")
+        : CommandArgBaseException(fmt::format(FMT_COMPILE("Option {:?} was not found"), key))
     {
     }
 };
@@ -193,7 +196,7 @@ class OptionNotPresent : public CommandArgBaseException
 {
   public:
     OptionNotPresent(const std::string &key) noexcept
-        : CommandArgBaseException("Option '" + key + "' value is not present")
+        : CommandArgBaseException(fmt::format(FMT_COMPILE("Option {:?} value is not present"), key))
     {
     }
 };
@@ -222,32 +225,29 @@ class ExclusiveOptionError : public CommandArgBaseException
     static std::string generate_error(const std::string &opt,
                                       const std::vector<std::string> &group)
     {
-        std::stringstream msg;
+        // Retrieve a all options in the group this option belongs to,
+        // but filter out the option (opt) itself from the list
+        std::vector<std::string> grp = group;
+        grp.erase(std::remove_if(grp.begin(),
+                                 grp.end(),
+                                 [&opt](const std::string &o)
+                                 {
+                                     return (o == opt);
+                                 }));
+
         if (!opt.empty())
         {
-            msg << "Option '" << opt << "'"
-                << " cannot be combined with: ";
+            return fmt::format(
+                FMT_COMPILE("Option {:?} cannot be combined with: {}"),
+                opt,
+                fmt::join(grp, ", "));
         }
         else
         {
-            msg << "These options cannot be combined: ";
-        }
-
-        bool first = true;
-        for (const auto &o : group)
-        {
-            if (opt == o)
-            {
-                continue;
-            }
-            if (!first)
-            {
-                msg << ", ";
-            }
-            msg << o;
-            first = false;
-        }
-        return std::string(msg.str());
+            return fmt::format(
+                FMT_COMPILE("These options cannot be combined: {}"),
+                fmt::join(grp, ", "));
+        };
     }
 };
 
@@ -277,12 +277,13 @@ class ConfigFileException : public CommandArgBaseException
     {
         if (!cfgfile.empty())
         {
-            return std::string("Configuration file error in "
-                               + std::string(cfgfile) + ": " + msg);
+            return fmt::format(FMT_COMPILE("Configuration file error in {}: {}"),
+                               cfgfile,
+                               msg);
         }
         else
         {
-            return std::string("Configuration file setup error: ") + msg;
+            return fmt::format(FMT_COMPILE("Configuration file setup error: {}"), msg);
         }
     }
 };

@@ -13,8 +13,9 @@
  */
 
 
-#include <iostream>
-#include <sstream>
+#include <fmt/compile.h>
+#include <fmt/format.h>
+#include <fmt/printf.h>
 #include <random>
 #include <cstring>
 
@@ -22,30 +23,17 @@
 
 int cmd_dump_arg_test(ParsedArgs::Ptr args)
 {
-    std::cout << "===> cmd_dump_arg_test()" << std::endl
-              << std::endl;
+    fmt::print("===> cmd_dump_arg_test()\n\n");
 
     for (auto const &key : args->GetOptionNames())
     {
-        std::cout << "[cmd_test1] Argument: " << key << " = [";
-        int i = 0;
-        for (auto const &val : args->GetAllValues(key))
-        {
-            if (i > 0)
-            {
-                std::cout << ", ";
-            }
-            std::cout << "\"" << val << "\"";
-            i++;
-        }
-        std::cout << "]" << std::endl;
+        fmt::print(FMT_COMPILE("[cmd_test1] Argument: {} = [{}]\n"), key, fmt::join(args->GetAllValues(key), ", "));
     }
     auto extra = args->GetAllExtraArgs();
-    std::cout << "[cmd_test1] Extra argument counts: "
-              << extra.size() << std::endl;
+    fmt::print(FMT_COMPILE("[cmd_test1] Extra argument counts: {}\n"), extra.size());
     for (auto const &a : args->GetAllExtraArgs())
     {
-        std::cout << "[cmd_test1] Extra: " << a << std::endl;
+        fmt::print(FMT_COMPILE("[cmd_test1] Extra: {}\n"), a);
     }
     return 0;
 }
@@ -53,18 +41,16 @@ int cmd_dump_arg_test(ParsedArgs::Ptr args)
 
 int cmd_multiply(ParsedArgs::Ptr args)
 {
-    std::cout << "===> cmd_multiply() test" << std::endl
-              << std::endl;
+    fmt::print("===> cmd_multiply() test\n\n");
 
     if (args->Present("bool-test"))
     {
-        std::cout << "Boolean test: "
-                  << (args->GetBoolValue("bool-test", 0) ? "true" : "false")
-                  << std::endl;
+        fmt::print(FMT_COMPILE("Boolean test: {}\n"),
+                   args->GetBoolValue("bool-test", 0));
     };
 
+    fmt::print(FMT_COMPILE("Multiplying ... {}"), fmt::join(args->GetAllValues("multiply"), ", "));
     unsigned long long res = 0;
-    std::cout << "Multiplying ... ";
     for (auto const &v : args->GetAllValues("multiply"))
     {
         if (0 == res)
@@ -73,13 +59,12 @@ int cmd_multiply(ParsedArgs::Ptr args)
         }
         else
         {
-            std::cout << ", ";
             res *= (atol(v.c_str()));
         }
-        std::cout << v;
     }
-    std::cout << " ... Done" << std::endl;
-    std::cout << "Final result: " << std::to_string(res) << std::endl;
+    fmt::print(FMT_COMPILE(" ... Done\n"
+                           "Final result: {}\n"),
+               res);
     return 0;
 }
 
@@ -97,12 +82,12 @@ std::string arghelper_random_numbers()
 
     std::uniform_int_distribution<unsigned short> distrib;
 
-    std::stringstream res;
+    std::string res;
     for (int i = 0; i < 5; i++)
     {
-        res << std::to_string(distrib(gen)) << " ";
+        res.append(fmt::format(FMT_COMPILE("{} "), distrib(gen)));
     }
-    return res.str();
+    return res;
 }
 
 
@@ -150,7 +135,9 @@ int main(int argc, char **argv)
     {
         if (e.gotErrorMessage())
         {
-            std::cerr << e.getCommand() << ": ** ERROR ** " << e.what() << std::endl;
+            fmt::print(stderr,
+                FMT_COMPILE("{}: ** ERROR ** {}\n"),
+                e.getCommand(), e.what());
         }
     }
 }

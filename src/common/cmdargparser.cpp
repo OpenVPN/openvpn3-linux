@@ -13,11 +13,11 @@
  */
 
 #include <algorithm>
-#include <fstream>
-#include <iomanip>
-#include <iostream>
+#include <fmt/compile.h>
+#include <fmt/format.h>
+#include <fmt/printf.h>
 #include <map>
-#include <sstream>
+#include <ranges>
 #include <string>
 #include <vector>
 #include <cstdlib>
@@ -158,22 +158,18 @@ int Commands::ShellCompletion::RunCommand(const std::string &arg0,
 
 void Commands::ShellCompletion::list_commands()
 {
-    bool first = true;
-    for (auto &cmd : commands->GetAllCommandObjects())
+    // Extract a list of all available commands - except the
+    // command representing the shell-completion command
+    std::vector<std::string> cmdlist;
+    for (const auto &cmd : commands->GetAllCommandObjects())
     {
-        if (cmd->GetCommand() == GetCommand())
+        if (cmd->GetCommand() != this->GetCommand())
         {
-            // Skip myself
-            continue;
+            cmdlist.push_back(cmd->GetCommand());
         }
-        if (!first)
-        {
-            std::cout << " ";
-        }
-        first = false;
-        std::cout << cmd->GetCommand();
     }
-    std::cout << std::endl;
+    fmt::print(FMT_COMPILE("{}\n"),
+               fmt::join(cmdlist, ", "));
 }
 
 
@@ -192,7 +188,7 @@ void Commands::ShellCompletion::list_options(const std::string &cmd)
     {
         if ((c->GetCommand() == cmd) || (c->GetAliasCommand() == cmd))
         {
-            std::cout << c->GetOptionsList() << std::endl;
+            fmt::print(FMT_COMPILE("{}\n"), c->GetOptionsList());
             return;
         }
     }
@@ -215,8 +211,7 @@ void Commands::ShellCompletion::call_arg_helper(const std::string &cmd,
             {
                 skip++;
             }
-            std::cout << c->CallArgumentHelper(option.substr(skip))
-                      << std::endl;
+            fmt::print(FMT_COMPILE("{}\n"), c->CallArgumentHelper(option.substr(skip)));
             return;
         }
     }
@@ -414,7 +409,7 @@ void SingleCommandOption::SetAlias(const std::string &optalias)
 
     //  Initialise a separate struct option for the alias
     getopt_alias.name = strdup(alias.c_str());
-    getopt_alias.flag = NULL;
+    getopt_alias.flag = nullptr;
     getopt_alias.has_arg = getopt_option.has_arg;
     getopt_alias.val = 0;
 }
@@ -422,38 +417,31 @@ void SingleCommandOption::SetAlias(const std::string &optalias)
 
 std::string SingleCommandOption::get_option_list_prefixed()
 {
-    std::stringstream r;
+    std::vector<std::string> opts;
 
-    if (0 != shortopt)
+    if (shortopt)
     {
-        r << "-" << shortopt;
+        opts.push_back(fmt::format(FMT_COMPILE("-{}"), shortopt));
     }
-    if (!longopt.empty())
-    {
-        if (r.tellp() != std::streampos(0))
-        {
-            r << " ";
-        }
-        r << "--" << longopt;
 
-        if (optional_argument == getopt_option.has_arg)
-        {
-            r << " --" << longopt << "=";
-        }
-    }
-    if (!alias.empty())
+    const auto process_longopt = [&opts](const std::string &optn, int has_arg)
     {
-        if (r.tellp() != std::streampos(0))
+        if (optn.empty())
         {
-            r << " ";
+            return;
         }
-        r << "--" << alias;
-        if (optional_argument == getopt_alias.has_arg)
+
+        opts.push_back(fmt::format(FMT_COMPILE("--{}"), optn));
+        if (optional_argument == has_arg)
         {
-            r << " --" << alias << "=";
+            opts.push_back(fmt::format(FMT_COMPILE(" --{}="), optn));
         }
-    }
-    return r.str();
+    };
+
+    process_longopt(longopt, getopt_option.has_arg);
+    process_longopt(alias, getopt_alias.has_arg);
+
+    return fmt::to_string(fmt::join(opts, " "));
 }
 
 
@@ -484,23 +472,21 @@ std::string SingleCommandOption::getopt_optstring()
         return "";
     }
 
-    std::stringstream ret;
-    ret << shortopt;
-
+    std::string ret{shortopt};
     switch (getopt_option.has_arg)
     {
     case optional_argument:
-        ret << ":";
+        ret.append(":");
         // The fall-through is by design.
         // optional arguments should have two colons
     case required_argument:
-        ret << ":";
+        ret.append(":");
         break;
     default:
         break;
     }
 
-    return ret.str();
+    return ret;
 }
 
 
@@ -512,7 +498,7 @@ bool SingleCommandOption::check_short_option(char o)
 
 bool SingleCommandOption::check_long_option(const char *o)
 {
-    if (NULL != o)
+    if (nullptr != o)
     {
         return (std::string(o) == longopt || std::string(o) == alias);
     }
@@ -546,9 +532,8 @@ std::vector<std::string> SingleCommandOption::gen_help_line(unsigned int width)
     ret.push_back(gen_help_line_generator(shortopt, longopt, help_text, width));
     if (!alias.empty())
     {
-        std::stringstream alias_help;
-        alias_help << "Alias for --" << longopt;
-        ret.push_back(gen_help_line_generator(0, alias, alias_help.str(), width));
+        std::string alias_help = fmt::format(FMT_COMPILE("Alias for --{}"), longopt);
+        ret.push_back(gen_help_line_generator(0, alias, alias_help, width));
     }
     return ret;
 }
@@ -559,58 +544,39 @@ std::string SingleCommandOption::gen_help_line_generator(char opt_short,
                                                          const std::string &opt_help,
                                                          unsigned int width)
 {
-    std::stringstream r;
-
     // If we don't have a short option, fill out with blanks to
     // have the long options aligned under each other
-    if (0 == opt_short)
-    {
-        r << "     ";
-    }
-    else // ... we have a short option, format the output of it
-    {
-        r << "-" << opt_short << " | ";
-    }
-    r << "--" << opt_long;
+    std::string opts = (opt_short
+                            ? fmt::format(FMT_COMPILE("-{} | --{}"), opt_short, opt_long)
+                            : fmt::format(FMT_COMPILE("     --{}"), opt_long));
 
     // If this option can process a provided value ...
     if (!metavar.empty())
     {
-        // If this value is mandatory, don't include [] around the
-        // the argument value.
-        if (required_argument == getopt_option.has_arg)
-        {
-            r << " " << metavar;
-        }
-        else
-        {
-            // This option is optional, indicate it by embracing the
-            // value description into [].
-            r << "[=" << metavar << "]";
-        }
+        // Mandatory value: plain.  Optional value: embrace in [].
+        opts.append((required_argument == getopt_option.has_arg)
+                        ? fmt::format(FMT_COMPILE(" {}"), metavar)
+                        : fmt::format(FMT_COMPILE("[={}]"), metavar));
     }
 
-    // Ensure the description is aligned with the rest of the lines
-    size_t l = r.str().size();
-
-    if ((width - 3) < l)
+    if (opts.size() > width - 3)
     {
-        // If this first line with the long/short option listing gets too
-        // long, then split it up into several lines.
-        r << std::endl;
-
-        // Set the needed spacing to the description column
-        r << std::setw(width) << " ";
+        // Option part(s) gets too long, exceeding available space on the line.
+        // Split the option line and the description line on different lines
+        return fmt::format(FMT_COMPILE("{}\n{} - {}"),
+                           opts,
+                           std::string(width, ' '),
+                           opt_help);
     }
-    else
-    {
-        // Set the needed spacing to the description column
-        r << std::setw(width - l);
-    }
-    r << " - " << opt_help;
 
-    return r.str();
+    // Gather all elements and add padding to align the description
+    // part of the line
+    return fmt::format(FMT_COMPILE("{}{} - {}"),
+                       opts,
+                       std::string(width - 3 - opts.size(), ' '),
+                       opt_help);
 }
+
 
 
 void SingleCommandOption::update_getopt(const std::string &longopt,
@@ -621,7 +587,7 @@ void SingleCommandOption::update_getopt(const std::string &longopt,
     // some systems gets destroyed - rendering garbage in this
     // struct.  In the destructor, this is free()d again.
     getopt_option.name = strdup(longopt.c_str());
-    getopt_option.flag = NULL;
+    getopt_option.flag = nullptr;
     getopt_option.has_arg = has_args;
     getopt_option.val = shortopt;
 
@@ -683,21 +649,21 @@ void SingleCommand::AddVersionOption(char shortopt)
 
 std::string SingleCommand::GetCommandHelp(unsigned int width)
 {
-    std::stringstream ret;
-    ret << command << std::setw(width - command.size())
-        << " - " << description << std::endl;
-    return ret.str();
+    return fmt::format(FMT_COMPILE("{}{} - {}\n"),
+                       command,
+                       std::string(width - command.size() - 3, ' '),
+                       description);
 }
 
 
 std::string SingleCommand::GetOptionsList()
 {
-    std::stringstream r;
-    for (auto const &opt : options)
-    {
-        r << opt->get_option_list_prefixed() << " ";
-    }
-    return r.str();
+    return fmt::to_string(fmt::join(
+        options | std::views::transform([](const auto &opt)
+                                        {
+                                            return opt->get_option_list_prefixed();
+                                        }),
+        " "));
 }
 
 
@@ -742,7 +708,7 @@ RegisterParsedArgs::Ptr SingleCommand::parse_commandline(const std::string &arg0
 
     if (argv[1] && (argv[1] == alias_cmd) && !alias_remark.empty())
     {
-        std::cout << alias_remark << std::endl;
+        fmt::print(FMT_COMPILE("{}\n"), alias_remark);
     }
 
     RegisterParsedArgs::Ptr cmd_args;
@@ -763,7 +729,7 @@ RegisterParsedArgs::Ptr SingleCommand::parse_commandline(const std::string &arg0
             // If -h or --help is used, print the help screen and exit
             if ('h' == c)
             {
-                std::cout << gen_help(arg0) << std::endl;
+                fmt::print(FMT_COMPILE("{}\n"), gen_help(arg0));
                 goto exit;
             }
 
@@ -782,7 +748,7 @@ RegisterParsedArgs::Ptr SingleCommand::parse_commandline(const std::string &arg0
                 if (opt_version_added
                     && (0 == strncmp("version", long_opts[optidx].name, 7)))
                 {
-                    std::cout << get_program_version(arg0) << std::endl;
+                    fmt::print(FMT_COMPILE("{}\n"), get_program_version(arg0));
                     goto exit;
                 }
 
@@ -838,7 +804,7 @@ struct option *SingleCommand::init_getopt()
     shortopts = "";
     struct option *result = (struct option *)calloc(options.size() + 2,
                                                     sizeof(struct option));
-    if (result == NULL)
+    if (nullptr == result)
     {
         throw CommandException(command, "Failed to allocate memory for option parsing");
     }
@@ -855,7 +821,7 @@ struct option *SingleCommand::init_getopt()
         }
 
         // Collect all we need for the short flags too
-        shortopts += opt->getopt_optstring();
+        shortopts.append(opt->getopt_optstring());
     }
 
     // getopt_long() expects the last record in the struct option array
@@ -867,39 +833,61 @@ struct option *SingleCommand::init_getopt()
 
 std::string SingleCommand::gen_help(const std::string arg0)
 {
-    std::stringstream r;
-    r << arg0 << ": " << command << " - " << description << std::endl;
-    r << std::endl;
+    std::string ret = fmt::format(
+        FMT_COMPILE("{}: {} - {}\n\n"),
+        arg0,
+        command,
+        description);
 
-    std::stringstream cmt_before;
+
+    // Add comments before the list of options
+    bool add_nl = false;
     for (const auto &c : comments)
     {
-        cmt_before << c.GetComment(CommentPlacement::BEFORE_OPTS);
-    }
-    if (!cmt_before.str().empty())
-    {
-        r << cmt_before.str() << std::endl;
+        const std::string cmt = c.GetComment(CommentPlacement::BEFORE_OPTS);
+        if (cmt.empty())
+        {
+            continue;
+        }
+        ret.append(cmt);
+        add_nl = true;
     }
 
+    // If pre-comments has been added, add a newline as a separator line
+    if (add_nl)
+    {
+        ret.append("\n");
+    }
+
+
+    // Add the help line(s) for each option
     for (const auto &opt : options)
     {
         for (const auto &l : opt->gen_help_line())
         {
-            r << "   " << l << std::endl;
+            ret.append(fmt::format(FMT_COMPILE("   {}\n"), l));
         }
     }
 
-    std::stringstream cmt_after;
+
+    // Add comments after the list of options
+    add_nl = true;
     for (const auto &c : comments)
     {
-        cmt_after << c.GetComment(CommentPlacement::AFTER_OPTS);
+        const std::string cmt = c.GetComment(CommentPlacement::AFTER_OPTS);
+        if (cmt.empty())
+        {
+            continue;
+        }
+        if (add_nl)
+        {
+            ret.append("\n");
+            add_nl = false;
+        }
+        ret.append(cmt);
     }
-    if (!cmt_after.str().empty())
-    {
-        r << std::endl
-          << cmt_after.str();
-    }
-    return r.str();
+
+    return ret;
 }
 
 
@@ -920,9 +908,8 @@ int Commands::ProcessCommandLine(int argc, char **argv)
 
     if (2 > argc)
     {
-        std::cout << "Missing command.  See '" << baseprog
-                  << " help' for details"
-                  << std::endl;
+        fmt::print(FMT_COMPILE("Missing command.  See '{} help' for details\n"),
+                   baseprog);
         return 1;
     }
 
@@ -953,17 +940,17 @@ int Commands::ProcessCommandLine(int argc, char **argv)
             // removing the error reporting, things gets much more
             // complicated and limited.
             //
-            // Also ensure we have one extra element as a NULL terminator
+            // Also ensure we have one extra element as a nullptr terminator
             //
             char **cmdargv = (char **)calloc(sizeof(char *), argc + 1);
-            if (NULL == cmdargv)
+            if (nullptr == cmdargv)
             {
                 throw CommandException(baseprog,
                                        "Could not allocate memory for argument parsing");
             }
 
             // Build up the new argv[0] to be used instead
-            const std::string cmdarg0_str = baseprog + "/" + cmd;
+            const std::string cmdarg0_str = fmt::format(FMT_COMPILE("{}/{}"), baseprog, cmd);
             cmdargv[0] = strdup(cmdarg0_str.c_str());
             int cmdargc = 1;
 
@@ -994,7 +981,7 @@ int Commands::ProcessCommandLine(int argc, char **argv)
         }
     }
 
-    std::cout << argv[0] << ": Unknown command '" << cmd << "'" << std::endl;
+    fmt::print(FMT_COMPILE("{}: Unknown command {:?}\n"), argv[0], cmd);
     return 1;
 }
 
@@ -1007,26 +994,25 @@ std::vector<SingleCommand::Ptr> Commands::GetAllCommandObjects()
 
 void Commands::print_generic_help(const std::string &arg0)
 {
-    std::cout << arg0 << ": " << progname << std::endl;
-    std::cout << std::setw(arg0.size() + 2) << " " << description;
-    std::cout << std::endl
-              << std::endl;
-
-    std::cout << "  Available commands: " << std::endl;
-
     unsigned int width = 20;
-    std::cout << "    help" << std::setw(width - 7) << " "
-              << " - This help screen"
-              << std::endl;
+    fmt::print(
+        FMT_COMPILE("{}: {}\n"
+                    "{}{}\n"
+                    "\n"
+                    "  Available commands:\n"
+                    "    help{} - This help screen\n"),
+        arg0,
+        progname,
+        std::string(arg0.size() + 2, ' '), // indent the description line
+        description,
+        std::string(width - 7, ' ')); // indent the command description to be aligned
 
     for (auto &cmd : commands)
     {
-        std::cout << "    " << cmd->GetCommandHelp(width);
+        fmt::print(FMT_COMPILE("    {}"), cmd->GetCommandHelp(width));
     }
-    std::cout << std::endl;
-
-    std::cout << "For more information, run: "
-              << arg0 << " <command> --help"
-              << std::endl;
-    std::cout << std::endl;
+    fmt::print(FMT_COMPILE("\n"
+                           "For more information, run: {} <command> --help\n"
+                           "\n"),
+               arg0);
 }

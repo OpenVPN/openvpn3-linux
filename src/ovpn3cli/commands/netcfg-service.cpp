@@ -12,6 +12,7 @@
  * @brief  Management commands for the net.openvpn.v3.netcfg service
  */
 
+#include <iostream>  // FIXME: Remove with fmt migration
 #include <gdbuspp/connection.hpp>
 #include <gdbuspp/credentials/query.hpp>
 
