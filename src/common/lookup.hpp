@@ -19,6 +19,7 @@
 #include <string>
 #include <unistd.h>
 #include <exception>
+#include <fmt/format.h>
 
 
 class LookupException : public std::exception
@@ -26,6 +27,14 @@ class LookupException : public std::exception
   public:
     LookupException(const std::string &msg)
         : message(msg)
+    {
+    }
+
+    template <typename... Args>
+        requires(sizeof...(Args) >= 1)
+    LookupException(fmt::format_string<Args...> fmtstr,
+                    Args &&...args)
+        : message(fmt::vformat(fmtstr, fmt::make_format_args(args...)))
     {
     }
 

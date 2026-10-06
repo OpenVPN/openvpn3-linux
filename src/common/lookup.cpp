@@ -13,7 +13,6 @@
  *         and gids.
  */
 
-#include <iostream>
 #include <string>
 #include <cstring>
 #include <algorithm>
@@ -21,6 +20,8 @@
 #include <sys/types.h>
 #include <pwd.h>
 #include <grp.h>
+#include <fmt/compile.h>
+#include <fmt/format.h>
 
 #include "lookup.hpp"
 
@@ -77,7 +78,7 @@ std::string lookup_username(uid_t uid)
     }
     else
     {
-        ret = "(" + std::to_string(uid) + ")";
+        ret = fmt::format(FMT_COMPILE("({})"), uid);
     }
     free(buf);
     return ret;
@@ -108,7 +109,7 @@ uid_t lookup_uid(std::string username)
     else
     {
         free(buf);
-        throw LookupException("User '" + username + "' not found");
+        throw LookupException("User {:?} not found'", username);
     }
     free(buf);
     return ret;
@@ -163,7 +164,7 @@ gid_t lookup_gid(const std::string &groupname)
     else
     {
         free(buf);
-        throw LookupException("Group '" + groupname + "' not found");
+        throw LookupException("Group {:?} not found", groupname);
     }
 
     free(buf);
