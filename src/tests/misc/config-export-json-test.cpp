@@ -16,8 +16,10 @@
 
 #include "build-config.h"
 
-#include <iostream>
-#include <sstream>
+#include <fstream>
+#include <fmt/compile.h>
+#include <fmt/format.h>
+#include <fmt/printf.h>
 
 #include <openvpn/log/logsimple.hpp>
 #include "common/core-extensions.hpp"
@@ -27,25 +29,31 @@ using namespace openvpn;
 
 int main(int argc, char **argv)
 {
+    std::string conf;
 
-    std::stringstream conf;
     if (argc < 2)
     {
-        std::cerr << "Reading configuration from stdin" << std::endl;
+        fmt::print(stderr, "Reading configuration from stdin\n");
 
-        for (std::string line; std::getline(std::cin, line);)
-        {
-            conf << line << std::endl;
-        }
+        conf.assign((std::istreambuf_iterator<char>(std::cin)),
+                    std::istreambuf_iterator<char>());
     }
     else
     {
-        std::cerr << "Reading configuration from " << argv[1] << std::endl;
-        std::ifstream file(argv[1], std::ifstream::binary);
-        conf << file.rdbuf();
+        fmt::print(stderr, FMT_COMPILE("Reading configuration from {}\n"), argv[1]);
+
+        std::ifstream file(argv[1], std::ios::binary);
+        if (!file.is_open())
+        {
+            fmt::print(stderr, FMT_COMPILE("Failed to open file: {}\n"), argv[1]);
+            return EXIT_FAILURE;
+        }
+
+        conf.assign((std::istreambuf_iterator<char>(file)),
+                    std::istreambuf_iterator<char>());
     }
 
-    ProfileMergeFromString pm(conf.str(),
+    ProfileMergeFromString pm(conf,
                               "",
                               ProfileMerge::FOLLOW_FULL,
                               ProfileParseLimits::MAX_LINE_SIZE,
@@ -60,6 +68,6 @@ int main(int argc, char **argv)
     OptionListJSON options;
     options.parse_from_config(pm.profile_content(), &limits);
     options.parse_meta_from_config(pm.profile_content(), "OVPN_ACCESS_SERVER", &limits);
-    std::cout << options.json_export() << std::endl;
+    fmt::print(FMT_COMPILE("{}\n"), options.json_export());
     return 0;
 }

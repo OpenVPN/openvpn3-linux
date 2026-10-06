@@ -8,13 +8,16 @@
 
 #pragma once
 
-#include <iostream>
+#include <fmt/compile.h>
+#include <fmt/format.h>
+#include <fmt/ostream.h>
 #include <unordered_set>
 #include <json/json.h>
 
 #include <openvpn/client/cliconstants.hpp>
 #include <openvpn/common/options.hpp>
 #include <openvpn/options/merge.hpp>
+
 
 namespace openvpn {
 /**
@@ -244,7 +247,7 @@ class OptionListJSON : public openvpn::OptionList
 
     std::string string_export()
     {
-        std::stringstream cfgstr;
+        std::string cfgstr;
 
         // Iterate all the std::vector<Option> objects
         // OptionListJSON inherits OptionList which again inherits
@@ -312,22 +315,25 @@ class OptionListJSON : public openvpn::OptionList
             // multiple lines.  Just retrieve the raw data directly here.
             if (is_tag_option(optname) && element.size() > 1)
             {
-                cfgstr << compose_cfg_line(optname, element.ref(1)) << std::endl;
+                cfgstr.append(fmt::format(FMT_COMPILE("{}\n"),
+                                          compose_cfg_line(optname, element.ref(1))));
             }
             else if (rewrite_meta)
             {
-                cfgstr << "setenv opt " << element.escape(false) << std::endl;
+                cfgstr.append(fmt::format(FMT_COMPILE("setenv opt {}\n"),
+                                          element.escape(false)));
             }
             else
             {
                 // For everything else, we use the Option::escape() method
                 // to render the output we need for the string export of the
                 // profile.
-                cfgstr << element.escape(false) << std::endl;
+                cfgstr.append(fmt::format(FMT_COMPILE("{}\n"),
+                                          element.escape(false)));
             }
         }
 
-        return cfgstr.str();
+        return cfgstr;
     }
 
 
@@ -424,24 +430,23 @@ class OptionListJSON : public openvpn::OptionList
      */
     std::string compose_cfg_line(const std::string &optname, const std::string &optvalue) const
     {
-        std::stringstream ret;
+        std::string ret;
 
         if (is_tag_option(optname) && !optvalue.empty())
         {
-            ret << "<" << optname << ">" << std::endl
-                << optvalue;
-            if ('\n' != optvalue.back())
-            {
-                ret << std::endl;
-            }
-            ret << "</" << optname << ">"
-                << std::endl;
+            ret.append(fmt::format(FMT_COMPILE("<{}>\n{}{}</{}>\n"),
+                                   optname,
+                                   optvalue,
+                                   ('\n' != optvalue.back() ? "\n" : ""),
+                                   optname));
         }
         else
         {
-            ret << optname << " " << optvalue << std::endl;
+            ret.append(fmt::format(FMT_COMPILE("{} {}\n"),
+                                   optname,
+                                   optvalue));
         }
-        return ret.str();
+        return ret;
     }
 
 
@@ -489,10 +494,20 @@ class OptionListJSON : public openvpn::OptionList
                                   ProfileParseLimits::TERM_OVERHEAD,
                                   ProfileParseLimits::MAX_LINE_SIZE,
                                   ProfileParseLimits::MAX_DIRECTIVE_SIZE);
-
-        std::stringstream l;
-        l << key << " " << data.asString();
-        push_back(OptionList::parse_option_from_line(l.str(), &limits));
+        push_back(OptionList::parse_option_from_line(
+            fmt::format(FMT_COMPILE("{} {}"),
+                        key,
+                        data.asString()),
+            &limits));
     }
 };
 } // namespace openvpn
+
+/**
+ *  libfmt / fmt::format support, wrapping
+ *  Json::Value::operator<<()
+ */
+template <>
+struct fmt::formatter<Json::Value> : fmt::ostream_formatter
+{
+};

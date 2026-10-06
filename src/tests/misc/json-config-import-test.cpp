@@ -16,8 +16,9 @@
 
 #include "build-config.h"
 
-#include <iostream>
-#include <sstream>
+#include <fmt/compile.h>
+#include <fmt/format.h>
+#include <fmt/printf.h>
 
 #include <openvpn/log/logsimple.hpp>
 
@@ -28,27 +29,45 @@ using namespace openvpn;
 
 int main(int argc, char **argv)
 {
-    Json::Value jsondata;
+    // Read stdin or file into a plain std::string
+    std::string input;
     if (argc < 2)
     {
-        std::cerr << "Reading configuration from stdin" << std::endl;
+        fmt::print(stderr, "Reading configuration from stdin\n");
 
-        std::stringstream cfgfile;
-        for (std::string line; std::getline(std::cin, line);)
-        {
-            cfgfile << line << std::endl;
-        }
-        cfgfile >> jsondata;
+        input.assign((std::istreambuf_iterator<char>(std::cin)),
+                     std::istreambuf_iterator<char>());
     }
     else
     {
-        std::cerr << "Reading configuration from " << argv[1] << std::endl;
-        std::ifstream file(argv[1], std::ifstream::binary);
-        file >> jsondata;
+        fmt::print(stderr, "Reading configuration from {}\n", argv[1]);
+
+        std::ifstream file(argv[1], std::ios::binary);
+        if (!file.is_open())
+        {
+            fmt::print(stderr, "Failed to open file: {}\n", argv[1]);
+            return EXIT_FAILURE;
+        }
+
+        input.assign((std::istreambuf_iterator<char>(file)),
+                     std::istreambuf_iterator<char>());
+    }
+
+    // Parse the string to Json::Value
+    Json::CharReaderBuilder builder;
+    builder["collectComments"] = true;
+    const auto reader = builder.newCharReader();
+
+    Json::Value jsondata;
+    std::string err;
+    if (!reader->parse(input.data(), input.data() + input.size(), &jsondata, &err))
+    {
+        fmt::print(stderr, FMT_COMPILE("JSON Parse error: {}\n"), err);
+        return EXIT_FAILURE;
     }
 
     OptionListJSON opts;
     opts.json_import(jsondata);
-    std::cout << opts.string_export() << std::endl;
+    fmt::print(FMT_COMPILE("{}\n"), opts.string_export());
     return 0;
 }
