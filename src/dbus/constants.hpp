@@ -280,3 +280,98 @@ inline std::ostream &operator<<(std::ostream &os, const ClientAttentionGroup &ob
 {
     return os << static_cast<uint32_t>(obj);
 }
+
+
+
+/**
+ *  {fmt} support for formatting ClientAttentionType data.
+ *
+ *  Using {} on a ClientAttentionType type will insert the numeric value/index
+ *  Using {:s} will return the string representation of the value.
+ *
+ */
+template <>
+struct fmt::formatter<ClientAttentionType> : fmt::formatter<std::string_view>
+{
+    bool print_string = false;
+
+    constexpr auto parse(fmt::format_parse_context &ctx)
+    {
+        auto it = ctx.begin();
+        if (it != ctx.end() && *it == 's')
+        {
+            print_string = true;
+            ++it;
+        }
+
+        if (it != ctx.end() && *it != '}')
+        {
+            throw fmt::format_error("invalid format spec for ClientAttentionType");
+        }
+
+        return it;
+    }
+
+    template <typename FormatContext>
+    auto format(ClientAttentionType type, FormatContext &ctx) const
+    {
+        const auto idx = static_cast<uint8_t>(type);
+        if (print_string)
+        {
+            std::string_view sv = idx < ClientAttentionType_str.size()
+                                      ? std::string_view{ClientAttentionType_str[idx]}
+                                      : std::string_view{"(invalid)"};
+            return fmt::formatter<std::string_view>::format(sv, ctx);
+        }
+
+        // cast uint8_t to avoid printing as a char
+        return fmt::format_to(ctx.out(), "{}", static_cast<uint8_t>(idx));
+    }
+};
+
+
+/**
+ *  {fmt} support for formatting ClientAttentionGroup data.
+ *
+ *  Using {} on a ClientAttentionGroup type will insert the numeric value/index
+ *  Using {:s} will return the string representation of the value.
+ *
+ */
+template <>
+struct fmt::formatter<ClientAttentionGroup> : fmt::formatter<std::string_view>
+{
+    bool print_string = false;
+
+    constexpr auto parse(fmt::format_parse_context &ctx)
+    {
+        auto it = ctx.begin();
+        if (it != ctx.end() && *it == 's')
+        {
+            print_string = true;
+            ++it;
+        }
+
+        if (it != ctx.end() && *it != '}')
+        {
+            throw fmt::format_error("invalid format spec for ClientAttentionGroup");
+        }
+
+        return it;
+    }
+
+    template <typename FormatContext>
+    auto format(ClientAttentionGroup group, FormatContext &ctx) const
+    {
+        const auto idx = static_cast<uint8_t>(group);
+        if (print_string)
+        {
+            std::string_view sv = idx < ClientAttentionGroup_str.size()
+                                      ? std::string_view{ClientAttentionGroup_str[idx]}
+                                      : std::string_view{"(invalid)"};
+            return fmt::formatter<std::string_view>::format(sv, ctx);
+        }
+
+        // cast uint8_t to avoid printing as a char
+        return fmt::format_to(ctx.out(), "{}", static_cast<uint8_t>(idx));
+    }
+};
