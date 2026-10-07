@@ -14,9 +14,10 @@
 
 
 #include <fstream>
-#include <iostream>
-#include <sstream>
-#include <iomanip>
+#include <fmt/compile.h>
+#include <fmt/format.h>
+#include <fmt/ranges.h>
+#include <fmt/printf.h>
 #include <string>
 #include <vector>
 #include <uuid/uuid.h>
@@ -165,13 +166,8 @@ MachineID::MachineID(const std::string &local_machineid_, bool enforce_local)
         EVP_MD_CTX_free(ctx);
 
         // Format the calculated hash as a readable hex string
-        std::stringstream output;
-        for (unsigned int i = 0; i < len; i++)
-        {
-            output << std::setw(2) << std::setfill('0')
-                   << std::hex << (int)hash[i];
-        }
-        machine_id = std::string(output.str());
+        machine_id = fmt::format(FMT_COMPILE("{:02x}"),
+                                 fmt::join(hash, hash + len, ""));
 #else
         errormsg = "Retrieving a MachineID is only supported with OpenSSL";
         source = MachineID::SourceType::NONE;
@@ -179,8 +175,7 @@ MachineID::MachineID(const std::string &local_machineid_, bool enforce_local)
     }
     catch (const std::exception &excp)
     {
-        throw MachineIDException(std::string("Failed to generate MachineID: ")
-                                 + std::string(excp.what()));
+        throw MachineIDException("Failed to generate MachineID: {}", excp.what());
     }
 }
 
@@ -217,12 +212,13 @@ std::string MachineID::generate_machine_id(const std::string &fname) noexcept
     std::string uuid{uuid_str};
 
     std::ofstream machineid(fname);
-    machineid << uuid << std::endl;
+    fmt::print(machineid, "{}\n", uuid);
     machineid.close();
     if (machineid.fail())
     {
-        errormsg = "Could not save the auto-generated machine-id to '"
-                   + fname + "'";
+        errormsg = fmt::format(
+            FMT_COMPILE("Could not save the auto-generated machine-id to {:?}"),
+            fname);
     }
 
     return uuid;

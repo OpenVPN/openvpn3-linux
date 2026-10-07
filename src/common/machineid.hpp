@@ -14,8 +14,10 @@
 
 #pragma once
 
-#include <iostream>
 #include <exception>
+#include <fmt/format.h>
+#include <fmt/ostream.h>
+#include <ostream>
 #include <string_view>
 
 
@@ -23,6 +25,15 @@ class MachineIDException : public std::exception
 {
   public:
     MachineIDException(const std::string &msg) noexcept;
+
+    template <typename... Args>
+        requires(sizeof...(Args) >= 1)
+    MachineIDException(fmt::format_string<Args...> fmtstr,
+                       Args &&...args)
+        : error(fmt::vformat(fmtstr, fmt::make_format_args(args...)))
+    {
+    }
+
     std::string GetError() const noexcept;
     const char *what() const noexcept override;
 
@@ -95,4 +106,14 @@ class MachineID
     std::string errormsg{};
 
     std::string generate_machine_id(const std::string &fname) noexcept;
+};
+
+
+/**
+ *  libfmt / fmt::format support, wrapping
+ *  Json::Value::operator<<()
+ */
+template <>
+struct fmt::formatter<MachineID> : fmt::ostream_formatter
+{
 };

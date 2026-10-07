@@ -14,9 +14,10 @@
 
 #include "build-config.h"
 
-#include <iomanip>
-#include <iostream>
 #include <fstream>
+#include <fmt/compile.h>
+#include <fmt/format.h>
+#include <fmt/printf.h>
 #include <string>
 #include <vector>
 #include <sys/types.h>
@@ -53,7 +54,7 @@ class ReferenceID
         uuid_unparse_lower(id_bin, uuid_str);
 
         std::ofstream machineid_file(filename);
-        machineid_file << std::string(uuid_str) << std::endl;
+        fmt::print(machineid_file, "{}\n", uuid_str);
         machineid_file.close();
         if (machineid_file.fail())
         {
@@ -94,15 +95,17 @@ class ReferenceID
         EVP_MD_CTX_free(ctx);
 
         // Format the calculated hash as a readable hex string
-        std::stringstream output;
+        std::string output;
         for (unsigned int i = 0; i < len; i++)
         {
-            output << std::setw(2) << std::setfill('0')
-                   << std::hex << (int)hash[i];
+            // This does not use fmt::join() on purpose, to ensure
+            // the generated content from MachineID is identical
+            output.append(fmt::format(FMT_COMPILE("{:02x}"), hash[i]));
         }
-        return std::string(output.str());
+        return output;
     }
 };
+
 
 class MachineIDTest : public ::testing::Test
 {
@@ -162,30 +165,31 @@ TEST_F(MachineIDTest, get_systemd_api)
             if (1 > s.st_size)
             {
                 expect_src = MachineID::SourceType::SYSTEM;
-                note = std::string("/etc/machine-id was empty, ")
-                       + "expecting SourceType::SYSTEM";
+                note = "/etc/machine-id was empty, "
+                       "expecting SourceType::SYSTEM";
             }
         }
         else
         {
             expect_src = MachineID::SourceType::SYSTEM;
-            note = std::string("/etc/machine-id was inaccessible, ")
-                   + "expecting SourceType::SYSTEM";
+            note = "/etc/machine-id was inaccessible, "
+                   "expecting SourceType::SYSTEM";
         }
     }
     else
     {
         expect_src = MachineID::SourceType::SYSTEM;
-        note = std::string("/etc/machine-id was inaccessible, ")
-               + "expecting SourceType::SYSTEM";
+        note = "/etc/machine-id was inaccessible, "
+               "expecting SourceType::SYSTEM";
     }
 
     MachineID machid;
     EXPECT_TRUE(machid.GetSource() == expect_src);
     if (!note.empty())
     {
-        std::cout << "MachineIDTest::get_systemd_api: *NOTE* "
-                  << note << std::endl;
+        fmt::print(
+            FMT_COMPILE("MachineIDTest::get_systemd_api: *NOTE* {}\n"),
+            note);
     }
 #else
     {
