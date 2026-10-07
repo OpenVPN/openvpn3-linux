@@ -34,7 +34,7 @@ class LookupException : public std::exception
         requires(sizeof...(Args) >= 1)
     LookupException(fmt::format_string<Args...> fmtstr,
                     Args &&...args)
-        : message(fmt::vformat(fmtstr, fmt::make_format_args(args...)))
+        : message(fmt::format(fmtstr, std::forward<Args>(args)...))
     {
     }
 

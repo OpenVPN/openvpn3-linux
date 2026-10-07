@@ -63,7 +63,7 @@ using vargs =
 template <typename... T>
 void sd_resolved_bg_log(fmt::format_string<T...> fmt, T &&...args)
 {
-    std::string msg = fmt::vformat(fmt.str, vargs<T...>{{args...}});
+    std::string msg = fmt::format(fmt, std::forward<T>(args)...);
     CoreLog::___core_log("systemd-resolved background proxy", std::move(msg));
 }
 
@@ -72,7 +72,7 @@ void sd_resolved_bg_log(fmt::format_string<T...> fmt, T &&...args)
 template <typename... T>
 void sd_resolved_debug(fmt::format_string<T...> fmt, T &&...args)
 {
-    std::string msg = fmt::vformat(fmt.str, vargs<T...>{{args...}});
+    std::string msg = fmt::format(fmt, std::forward<T>(args)...);
     CoreLog::___core_log(" <DEBUG>   systemd-resolved background proxy", std::move(msg));
 }
 

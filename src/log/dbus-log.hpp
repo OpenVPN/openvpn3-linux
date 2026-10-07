@@ -80,7 +80,7 @@ class LogSender : public DBus::Signals::Group,
     template <typename... Args> requires(sizeof...(Args) >= 1)
     Events::Log NewEvent(LogCategory catg, fmt::format_string<Args...> fmtstr, Args &&...args)
     {
-        return NewEvent(catg, fmt::vformat(fmtstr, fmt::make_format_args(args...)));
+        return NewEvent(catg, fmt::format(fmtstr, std::forward<Args>(args)...));
     }
 
     /**
@@ -118,63 +118,63 @@ class LogSender : public DBus::Signals::Group,
     template <typename... Args> requires(sizeof...(Args) >= 1)
     void Debug(fmt::format_string<Args...> fmtstr, Args &&...args)
     {
-        Debug(fmt::vformat(fmtstr, fmt::make_format_args(args...)));
+        Debug(fmt::format(fmtstr, std::forward<Args>(args)...));
     }
 
     virtual void Debug_wnl(const std::string &msg);
     template <typename... Args> requires(sizeof...(Args) >= 1)
     void Debug_wnl(fmt::format_string<Args...> fmtstr, Args &&...args)
     {
-        Debug_wnl(fmt::vformat(fmtstr, fmt::make_format_args(args...)));
+        Debug_wnl(fmt::format(fmtstr, std::forward<Args>(args)...));
     }
 
     virtual void LogVerb2(const std::string &msg);
     template <typename... Args> requires(sizeof...(Args) >= 1)
     void LogVerb2(fmt::format_string<Args...> fmtstr, Args &&...args)
     {
-        LogVerb2(fmt::vformat(fmtstr, fmt::make_format_args(args...)));
+        LogVerb2(fmt::format(fmtstr, std::forward<Args>(args)...));
     }
 
     virtual void LogVerb1(const std::string &msg);
     template <typename... Args> requires(sizeof...(Args) >= 1)
     void LogVerb1(fmt::format_string<Args...> fmtstr, Args &&...args)
     {
-        LogVerb1(fmt::vformat(fmtstr, fmt::make_format_args(args...)));
+        LogVerb1(fmt::format(fmtstr, std::forward<Args>(args)...));
     }
 
     virtual void LogInfo(const std::string &msg);
     template <typename... Args> requires(sizeof...(Args) >= 1)
     void LogInfo(fmt::format_string<Args...> fmtstr, Args &&...args)
     {
-        LogInfo(fmt::vformat(fmtstr, fmt::make_format_args(args...)));
+        LogInfo(fmt::format(fmtstr, std::forward<Args>(args)...));
     }
 
     virtual void LogWarn(const std::string &msg);
     template <typename... Args> requires(sizeof...(Args) >= 1)
     void LogWarn(fmt::format_string<Args...> fmtstr, Args &&...args)
     {
-        LogWarn(fmt::vformat(fmt::string_view(fmtstr), fmt::make_format_args(args...)));
+        LogWarn(fmt::format(fmtstr, std::forward<Args>(args)...));
     }
 
     virtual void LogError(const std::string &msg);
     template <typename... Args> requires(sizeof...(Args) >= 1)
     void LogError(fmt::format_string<Args...> fmtstr, Args &&...args)
     {
-        LogError(fmt::vformat(fmtstr, fmt::make_format_args(args...)));
+        LogError(fmt::format(fmtstr, std::forward<Args>(args)...));
     }
 
     virtual void LogCritical(const std::string &msg);
     template <typename... Args> requires(sizeof...(Args) >= 1)
     void LogCritical(fmt::format_string<Args...> fmtstr, Args &&...args)
     {
-        LogCritical(fmt::vformat(fmt::string_view(fmtstr), fmt::make_format_args(args...)));
+        LogCritical(fmt::format(fmtstr, std::forward<Args>(args)...));
     }
 
     virtual void LogFATAL(const std::string &msg);
     template <typename... Args> requires(sizeof...(Args) >= 1)
     void LogFATAL(fmt::format_string<Args...> fmtstr, Args &&...args)
     {
-        LogFATAL(fmt::vformat(fmt::string_view(fmtstr), fmt::make_format_args(args...)));
+        LogFATAL(fmt::format(fmtstr, std::forward<Args>(args)...));
     }
 
     /**

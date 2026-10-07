@@ -114,7 +114,7 @@ struct Log
         LogCategory ctg,
         fmt::format_string<Args...> fmtstr,
         Args &&...args)
-        : Log(grp, ctg, fmt::vformat(fmtstr, fmt::make_format_args(args...)))
+        : Log(grp, ctg, fmt::format(fmtstr, std::forward<Args>(args)...))
     {
     }
 

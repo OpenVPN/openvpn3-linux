@@ -4,5 +4,4 @@
 .project
 .settings/
 subprojects/googletest-*
-subprojects/fmt-*
 subprojects/packagecache/

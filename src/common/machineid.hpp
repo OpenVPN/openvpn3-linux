@@ -30,7 +30,7 @@ class MachineIDException : public std::exception
         requires(sizeof...(Args) >= 1)
     MachineIDException(fmt::format_string<Args...> fmtstr,
                        Args &&...args)
-        : error(fmt::vformat(fmtstr, fmt::make_format_args(args...)))
+        : error(fmt::format(fmtstr, std::forward<Args>(args)...))
     {
     }
 

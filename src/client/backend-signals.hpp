@@ -222,7 +222,7 @@ class BackendSignals : public LogSender
         requires(sizeof...(Args) >= 1)
     void LogFATAL(fmt::format_string<Args...> fmtstr, Args &&...args)
     {
-        LogFATAL(fmt::vformat(fmtstr, fmt::make_format_args(args...)));
+        LogFATAL(fmt::format(fmtstr, std::forward<Args>(args)...));
     }
 
 

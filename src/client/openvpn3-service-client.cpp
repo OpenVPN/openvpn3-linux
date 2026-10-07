@@ -75,7 +75,7 @@ class ClientException : public DBus::Object::Method::Exception
     template <typename... Args>
         requires(sizeof...(Args) >= 1)
     ClientException(fmt::format_string<Args...> fmtstr, Args &&...args)
-        : DBus::Object::Method::Exception(fmt::vformat(fmtstr, fmt::make_format_args(args...)), nullptr)
+        : DBus::Object::Method::Exception(fmt::format(fmtstr, std::forward<Args>(args)...), nullptr)
     {
         DBus::Exception::error_domain = "net.openvpn.v3.error.client";
     }
