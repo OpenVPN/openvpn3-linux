@@ -12,24 +12,25 @@
  * @brief  Simple stand-alone test program for MachineID
  */
 
-#include <iostream>
+#include <fmt/compile.h>
+#include <fmt/printf.h>
 
-#include "config.h"
+#include "build-config.h"
 #include "common/machineid.hpp"
 
 
 int main()
 {
-    MachineID machine_id;
-
     try
     {
-        std::cout << "Machine ID: " << machine_id << std::endl;
+        MachineID machine_id;
+        fmt::print(FMT_COMPILE("Machine ID: {}\n"), machine_id);
         machine_id.success();
     }
     catch (const MachineIDException &excp)
     {
-        std::cerr << "** ERROR **  " << excp.GetError() << std::endl;
+        fmt::print(stderr, FMT_COMPILE("** ERROR **  {}\n"), excp.GetError());
+        return 2;
     }
     return 0;
 }

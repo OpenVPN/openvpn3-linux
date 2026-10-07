@@ -314,6 +314,20 @@ executable('logservice1',
     include_directories: [include_dirs, '../..'],
 )
 
+executable('machineid-test',
+    [
+        'misc/machineid-test.cpp',
+    ],
+    build_by_default: build_test_programs,
+    link_with: [
+        common_code,
+    ],
+    dependencies: [
+        dep_libfmt
+    ],
+    include_directories: [include_dirs, '../..'],
+)
+
 executable('manager-lookupconfigname',
     [
         'dbus/manager-lookupconfigname.cpp'
