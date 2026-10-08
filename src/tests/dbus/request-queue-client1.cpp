@@ -22,8 +22,8 @@
  *         each iteration.
  */
 
-#include <iostream>
-#include <sstream>
+#include <fmt/compile.h>
+#include <fmt/printf.h>
 
 #include "common/requiresqueue.hpp"
 #include "dbus/requiresqueue-proxy.hpp"
@@ -31,22 +31,26 @@
 
 void dump_requires_slot(struct RequiresSlot &reqdata, unsigned int id)
 {
-    std::cout << "          Id: (" << std::to_string(id) << ") " << reqdata.id << std::endl
-              << "        Name: " << reqdata.name << std::endl
-              << "       Value: " << reqdata.value << std::endl
-              << " Description: " << reqdata.user_description << std::endl
-              << "Hidden input: " << (reqdata.hidden_input ? "True" : "False") << std::endl
-              << "    Provided: " << (reqdata.provided ? "True" : "False") << std::endl
-              << "------------------------------------------------------------" << std::endl;
+    fmt::print(FMT_COMPILE(
+                   "          Id: ({}) {}\n"
+                   "        Name: {}\n"
+                   "       Value: {}\n"
+                   " Description: {}\n"
+                   "Hidden input: {}\n"
+                   "    Provided: {}\n"
+                   "------------------------------------------------------------\n"),
+               id,
+               reqdata.id,
+               reqdata.name,
+               reqdata.value,
+               reqdata.user_description,
+               reqdata.hidden_input,
+               reqdata.provided);
 }
 
 
 int main(int argc, char **argv)
 {
-    std::cout << "** Using DBusRequiresQueueProxy implementation"
-              << std::endl
-              << std::endl;
-
     auto conn = DBus::Connection::Create(DBus::BusType::SESSION);
     DBusRequiresQueueProxy queue(conn,
                                  "net.openvpn.v3.tests.requiresqueue",
@@ -80,7 +84,7 @@ int main(int argc, char **argv)
         auto res = queue.QueueCheckTypeGroup();
         if (res.empty())
         {
-            std::cerr << "-- ERROR -- | empty response from queue.QueueCheckTypeGroup() |" << std::endl;
+            fmt::print("-- ERROR -- | empty response from queue.QueueCheckTypeGroup() |\n");
             return 1;
         }
         bool up, cs, cd, pk, ap;
@@ -114,7 +118,7 @@ int main(int argc, char **argv)
                 break;
 
             default:
-                std::cerr << "-- ERROR -- | unknown group " << ClientAttentionGroup_str[(int)group] << " |" << std::endl;
+                fmt::print(stderr, FMT_COMPILE("-- ERROR -- | unknown group {}|\n"), group);
                 return 1;
             }
 
@@ -127,16 +131,14 @@ int main(int argc, char **argv)
 
                     dump_requires_slot(reqdata, id);
 
-                    std::stringstream val;
                     uint32_t val_id = reqdata.id + chkval;
-                    val << "generated-data_" << reqdata.name << "_" + std::to_string(val_id);
-                    reqdata.value = val.str();
+                    reqdata.value = fmt::format(FMT_COMPILE("generated-data_{}_{}"), reqdata.name, val_id);
                     queue.ProvideResponse(reqdata);
-                    std::cout << "Provided: " << reqdata.name << "=" << reqdata.value << std::endl;
+                    fmt::print(FMT_COMPILE("Provided: {:?} = {:?}\n"), reqdata.name, reqdata.value);
                 }
                 catch (const DBus::Exception &excp)
                 {
-                    std::cerr << "-- ERROR -- |" << excp.GetRawError() << "|" << std::endl;
+                    fmt::print(stderr, FMT_COMPILE("-- ERROR -- |{}|\n"), excp.GetRawError());
                     return 1;
                 }
             }
@@ -144,24 +146,24 @@ int main(int argc, char **argv)
 
         if (!up || !cs || !cd || !pk || !ap)
         {
-            std::cerr << "-- ERROR -- | one of type groups is missing |" << std::endl;
+            fmt::print(stderr, "-- ERROR -- | one of type groups is missing |\n");
             return 1;
         }
 
         GVariantBuilder *params = glib2::Builder::Create("(su)");
-        glib2::Builder::Add<std::string>(params, "generated_data_");
+        glib2::Builder::Add<std::string>(params, "generated-data_");
         glib2::Builder::Add<uint32_t>(params, chkval);
         r = proxy->Call(prxtgt, "Validate", glib2::Builder::Finish(params));
         auto chk = glib2::Value::Extract<bool>(r, 0);
         g_variant_unref(r);
         if (!chk)
         {
-            std::cerr << "-- ERROR -- | Validation failed" << std::endl;
+            fmt::print(stderr, "-- ERROR -- | Validation failed\n");
             return 1;
         }
         r = proxy->Call(prxtgt, "ServerDumpResponse");
         g_variant_unref(r);
     }
-    std::cout << "Done" << std::endl;
+    fmt::print("Done\n");
     return 0;
 }

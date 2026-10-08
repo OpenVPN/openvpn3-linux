@@ -19,12 +19,14 @@
  */
 
 #include <exception>
-#include <fstream>
+#include <fmt/compile.h>
+#include <fmt/format.h>
+#include <fmt/os.h>
+#include <fmt/printf.h>
 #include <glib-unix.h>
 #include <gdbuspp/connection.hpp>
 #include <gdbuspp/object/base.hpp>
 #include <gdbuspp/service.hpp>
-#include <iostream>
 #include <memory>
 #include <mutex>
 
@@ -54,34 +56,39 @@ class RequiresQueueDebug : public RequiresQueue
      */
     void _DumpStdout()
     {
-        _DumpQueue(std::cout);
+        _DumpQueue(stdout);
     }
 
 
     /**
      *  Dumps all the RequiresSlot items of a current RequiresQueue to the
-     *  provided output stream
+     *  provided output destination
      *
-     *  @param logdst   Output stream where to put the dump
+     *  @param logdst   Output FILE* where to put the dump
      */
-    void _DumpQueue(std::ostream &logdst)
+    void _DumpQueue(FILE *logdst)
     {
         for (auto &e : slots)
         {
-            logdst << "          Id: " << e.id << std::endl
-                   << "         Key: " << e.name << std::endl
-                   << "        Type: [" << std::to_string((int)e.type) << "] "
-                   << ClientAttentionType_str[(int)e.type] << std::endl
-                   << "       Group: [" << std::to_string((int)e.group) << "] "
-                   << ClientAttentionGroup_str[(int)e.group] << std::endl
-                   << "       Value: " << e.value << std::endl
-                   << " Description: " << e.user_description << std::endl
-                   << "Hidden input: " << (e.hidden_input ? "True" : "False")
-                   << std::endl
-                   << "    Provided: " << (e.provided ? "True" : "False")
-                   << std::endl
-                   << "-----------------------------------------------------"
-                   << std::endl;
+            fmt::print(logdst, FMT_COMPILE("          Id: {}\n"
+                                           "         Key: {}\n"
+                                           "        Type: [{}] {:s}\n"
+                                           "       Group: [{}] {:s}\n"
+                                           "       Value: {:?}\n"
+                                           " Description: {:?}\n"
+                                           "Hidden input: {}\n"
+                                           "    Provided: {}\n"
+                                           "-----------------------------------------------------\n"),
+                       e.id,
+                       e.name,
+                       e.type,
+                       e.type,
+                       e.group,
+                       e.group,
+                       e.value,
+                       e.user_description,
+                       e.hidden_input,
+                       e.provided);
         }
     }
 
@@ -112,9 +119,9 @@ class ReqQueueMain : public DBus::Object::Base
     ReqQueueMain(DBus::Connection::Ptr conn,
                  const std::string &path,
                  const std::string &interface,
-                 std::shared_ptr<std::ostream> log_)
+                 FILE *log_)
         : DBus::Object::Base(path, interface),
-          dbuscon(conn), log(*log_)
+          dbuscon(conn), log(log_)
     {
         queue = RequiresQueueDebug::Create();
         queue->QueueSetup(this,
@@ -177,33 +184,30 @@ class ReqQueueMain : public DBus::Object::Base
 
     ~ReqQueueMain() noexcept
     {
-        log << "------------------" << std::endl
-            << "Callback statistics:" << std::endl
-            << "t_QueueCheckTypeGroup called: "
-            << cb_counters[RequiresQueue::CallbackType::CHECK_TYPE_GROUP]
-            << std::endl
-            << "t_QueueFetch called:          "
-            << cb_counters[RequiresQueue::CallbackType::QUEUE_FETCH]
-            << std::endl
-            << "t_QueueCheck called:          "
-            << cb_counters[RequiresQueue::CallbackType::QUEUE_CHECK]
-            << std::endl
-            << "t_ProvideResponse called:     "
-            << cb_counters[RequiresQueue::CallbackType::PROVIDE_RESPONSE]
-            << std::endl;
+
+        fmt::print(log, FMT_COMPILE("------------------\n"
+                                    "Callback statistics:\n"
+                                    "t_QueueCheckTypeGroup called: {}\n"
+                                    "t_QueueFetch called:          {}\n"
+                                    "t_QueueCheck called:          {}\n"
+                                    "t_ProvideResponse called:     {}\n"),
+                   cb_counters[RequiresQueue::CallbackType::CHECK_TYPE_GROUP],
+                   cb_counters[RequiresQueue::CallbackType::QUEUE_FETCH],
+                   cb_counters[RequiresQueue::CallbackType::QUEUE_CHECK],
+                   cb_counters[RequiresQueue::CallbackType::PROVIDE_RESPONSE]);
     }
 
 
     bool Authorize(const DBus::Authz::Request::Ptr request) override
     {
-        log << "Authorize: " << request << std::endl;
+        fmt::print(log, FMT_COMPILE("Authorize: {}\n"), request->str());
         return true;
     }
 
 
   private:
     DBus::Connection::Ptr dbuscon{nullptr};
-    std::ostream &log;
+    FILE *log = nullptr;
     RequiresQueueDebug::Ptr queue{nullptr};
     std::mutex init_mtx;
     std::map<RequiresQueue::CallbackType, uint64_t> cb_counters{};
@@ -260,41 +264,37 @@ class ReqQueueMain : public DBus::Object::Base
         bool result = true;
         for (const auto &slot : queue->DumpSlots())
         {
-            std::ostringstream match_val;
-            match_val << resp_prefix
-                      << slot.name << "_"
-                      << std::to_string(iteration + slot.id);
-            if ((slot.provided && match_val.str() != slot.value))
+            std::string match_val = fmt::format(FMT_COMPILE("{}{}_{}"),
+                                                resp_prefix,
+                                                slot.name,
+                                                (iteration + slot.id));
+            if ((slot.provided && match_val != slot.value))
             {
                 result = false;
-                log << "FAILED: [" << std::to_string(slot.id) << "] "
-                    << "name=" << slot.name << ", "
-                    << "value='" << slot.value << "', "
-                    << "expected='" << match_val.str() << "'"
-                    << std::endl;
-                std::cerr << "FAILED: [" << std::to_string(slot.id) << "] "
-                          << "name=" << slot.name << ", "
-                          << "value='" << slot.value << "', "
-                          << "expected='" << match_val.str() << "'"
-                          << std::endl;
+                std::string err = fmt::format(FMT_COMPILE("FAILED: [{}] name={:?}, value={:?}, expected={:?}\n"),
+                                              slot.id,
+                                              slot.name,
+                                              slot.value,
+                                              match_val);
+                fmt::print(log, FMT_COMPILE("{}"), err);
+                fmt::print(stderr, FMT_COMPILE("{}"), err);
             }
             else if (!slot.provided)
             {
                 result = false;
-                log << "FAILED: [" << std::to_string(slot.id) << "] "
-                    << "name=" << slot.name << " -- not provided "
-                    << std::endl;
-                std::cerr << "FAILED: [" << std::to_string(slot.id) << "] "
-                          << "name=" << slot.name << " -- not provided "
-                          << std::endl;
+                std::string err = fmt::format(FMT_COMPILE("FAILED: [{}] name={:?} -- not provided\n"),
+                                              slot.id,
+                                              slot.name);
+                fmt::print(log, FMT_COMPILE("{}"), err);
+                fmt::print(stderr, FMT_COMPILE("{}"), err);
             }
             else
             {
-                log << "Passed: ["
-                    << std::to_string(slot.id) << "] "
-                    << "name=" << slot.name
-                    << "value='" << slot.value
-                    << std::endl;
+                fmt::print(log,
+                           FMT_COMPILE("Passed: [{}] name={:?}, value={:?}\n"),
+                           slot.id,
+                           slot.name,
+                           slot.value);
             }
         }
         return glib2::Value::Create(result);
@@ -317,14 +317,14 @@ class ReqQueueService : public DBus::Service
 
     void BusNameLost(const std::string &busname) override
     {
-        std::cerr << "Lost the bus name: " << busname << std::endl;
+        fmt::print(stderr, FMT_COMPILE("Lost the bus name: {:?}\n"), busname);
         DBus::Service::Stop();
     }
 };
 
 
 
-void selftest(std::ostream &log)
+void selftest(FILE *log)
 {
     try
     {
@@ -345,72 +345,61 @@ void selftest(std::ostream &log)
             ClientAttentionType t;
             ClientAttentionGroup g;
             std::tie(t, g) = tygr;
-            unsigned int ti = (unsigned int)t;
-            unsigned int gi = (unsigned int)g;
-            log << "-- Request - type [" << std::to_string(ti) << "] " << ClientAttentionType_str[ti]
-                << ", group [" << std::to_string(gi) << "] " << ClientAttentionGroup_str[gi]
-                << std::endl;
+
+            fmt::print(log,
+                       FMT_COMPILE("-- Request - type [{}] {:s}, group [{}] {:s}\n"),
+                       t,
+                       t,
+                       g,
+                       g);
 
             // Test QueueCheck once we have the type and group values
+            unsigned int ti = (unsigned int)t;
+            unsigned int gi = (unsigned int)g;
+
             for (const auto &id : queue->QueueCheck(t, g))
             {
-                log << "   id: " << std::to_string(id) << std::endl;
+                fmt::print(log, FMT_COMPILE("   id: {}\n"), id);
 
                 // ... provide some test data
-                std::string gen_value = "selftest_value" + std::to_string((ti * 100) + (gi * 10) + id);
+                std::string gen_value = fmt::format(FMT_COMPILE("selftest_value{}"),
+                                                    ((ti * 100) + (gi * 10) + id));
                 queue->UpdateEntry(t, g, id, gen_value);
 
                 // ... retrieve it and compare
                 std::string chk_value = queue->GetResponse(t, g, id);
                 if (chk_value != gen_value)
                 {
-                    std::stringstream err;
-                    err << "Failed comparing generated value '" << gen_value
-                        << "' with retrieved value '" << chk_value << "'";
-                    throw std::runtime_error(err.str());
+                    throw std::runtime_error(fmt::format(
+                        FMT_COMPILE("Failed comparing generated value {:?} with retrieved value {:?}"),
+                        gen_value,
+                        chk_value));
                 }
                 else
                 {
-                    log << "Passed GetResponse(" << std::to_string(ti)
-                        << ", " << std::to_string(gi)
-                        << ", " << std::to_string(id)
-                        << " check.  Value: '" << chk_value << "'"
-                        << std::endl;
+                    fmt::print(log,
+                               FMT_COMPILE("{}, {}, {} check.  Value: {:?}\n"),
+                               ti,
+                               gi,
+                               id,
+                               chk_value);
                 }
             }
         }
 
         // Check retrieving values via variable names
-        log << "GetResponse('pk_passphrase') = "
-            << queue->GetResponse(ClientAttentionType::CREDENTIALS,
-                                  ClientAttentionGroup::PK_PASSPHRASE,
-                                  "pk_passphrase")
-            << std::endl;
-        log << "GetResponse('username') = "
-            << queue->GetResponse(ClientAttentionType::CREDENTIALS,
-                                  ClientAttentionGroup::USER_PASSWORD,
-                                  "username")
-            << std::endl;
-        log << "GetResponse('password') = "
-            << queue->GetResponse(ClientAttentionType::CREDENTIALS,
-                                  ClientAttentionGroup::USER_PASSWORD,
-                                  "password")
-            << std::endl;
-        log << "GetResponse('dynamic_challenge') = "
-            << queue->GetResponse(ClientAttentionType::CREDENTIALS,
-                                  ClientAttentionGroup::CHALLENGE_DYNAMIC,
-                                  "dynamic_challenge")
-            << std::endl;
-        log << "GetResponse('static_challenge') = "
-            << queue->GetResponse(ClientAttentionType::CREDENTIALS,
-                                  ClientAttentionGroup::CHALLENGE_STATIC,
-                                  "static_challenge")
-            << std::endl;
-        log << "GetResponse('auth_pending') = "
-            << queue->GetResponse(ClientAttentionType::CREDENTIALS,
-                                  ClientAttentionGroup::CHALLENGE_AUTH_PENDING,
-                                  "auth_pending")
-            << std::endl;
+        fmt::print(log, FMT_COMPILE("GetResponse('pk_passphrase') = {:?}\n"
+                                    "GetResponse('username') = {:?}\n"
+                                    "GetResponse('password') = {:?}\n"
+                                    "GetResponse('dynamic_challenge') = {:?}\n"
+                                    "GetResponse('static_challenge') = {:?}\n"
+                                    "GetResponse('auth_pending') = {:?}\n"),
+                   queue->GetResponse(ClientAttentionType::CREDENTIALS, ClientAttentionGroup::PK_PASSPHRASE, "pk_passphrase"),
+                   queue->GetResponse(ClientAttentionType::CREDENTIALS, ClientAttentionGroup::USER_PASSWORD, "username"),
+                   queue->GetResponse(ClientAttentionType::CREDENTIALS, ClientAttentionGroup::USER_PASSWORD, "password"),
+                   queue->GetResponse(ClientAttentionType::CREDENTIALS, ClientAttentionGroup::CHALLENGE_DYNAMIC, "dynamic_challenge"),
+                   queue->GetResponse(ClientAttentionType::CREDENTIALS, ClientAttentionGroup::CHALLENGE_STATIC, "static_challenge"),
+                   queue->GetResponse(ClientAttentionType::CREDENTIALS, ClientAttentionGroup::CHALLENGE_AUTH_PENDING, "auth_pending"));
 
         // Checking some out-of-bounds variables
         try
@@ -420,8 +409,9 @@ void selftest(std::ostream &log)
         }
         catch (const RequiresQueueException &excp)
         {
-            log << "Passed GetResponse(CREDENTIALS, USER_PASSWORD, 99) out-of-boundary check" << std::endl;
-            log << "     Exception caught: " << excp.what() << std::endl;
+            fmt::print(log, FMT_COMPILE("Passed GetResponse(CREDENTIALS, USER_PASSWORD, 99) out-of-boundary check\n"
+                                        "     Exception caught: {}\n"),
+                       excp.what());
         }
 
         try
@@ -431,14 +421,15 @@ void selftest(std::ostream &log)
         }
         catch (const RequiresQueueException &excp)
         {
-            log << "Passed GetResponse(CREDENTIALS, USER_PASSWORD, '...') unknown variable check" << std::endl;
-            log << "     Exception caught: " << excp.what() << std::endl;
+            fmt::print(log, FMT_COMPILE("Passed GetResponse(CREDENTIALS, USER_PASSWORD, '...') unknown variable check\n"
+                                        "     Exception caught: {}"),
+                       excp.what());
         }
     }
     catch (const std::exception &excp)
     {
-        log << "** EXCEPTION: " << excp.what() << std::endl;
-        std::cout << "** EXCEPTION: " << excp.what() << std::endl;
+        fmt::print(log, FMT_COMPILE("** EXCEPTION: {}\n"), excp.what());
+        fmt::print(stderr, FMT_COMPILE("** EXCEPTION:{}\n"), excp.what());
         exit(2);
     }
 }
@@ -447,26 +438,21 @@ void selftest(std::ostream &log)
 
 int main(int argc, char **argv)
 {
-    std::streambuf *logstream;
-    std::ofstream logfs;
+    fmt::buffered_file log_file;
+    FILE *log = stdout;
     if (argc == 2)
     {
-        logfs.open(argv[1], std::ios_base::app);
-        logstream = logfs.rdbuf();
+        log_file = fmt::buffered_file(argv[1], "a");
+        log = log_file.get();
     }
-    else
-    {
-        logstream = std::cout.rdbuf();
-    }
-    std::shared_ptr<std::ostream> log(new std::ostream(logstream));
+
 
     // Simple local method tests, before we enable the D-Bus tests
-    *log << "** Internal API tests" << std::endl;
-    selftest(*log);
+    fmt::print(log, "** Internal API tests\n");
+    selftest(log);
 
     // D-Bus tests
-    *log << std::endl
-         << "** Starting D-Bus server" << std::endl;
+    fmt::print(log, "\n** Starting D-Bus server\n");
     auto conn = DBus::Connection::Create(DBus::BusType::SESSION);
     auto service = DBus::Service::Create<ReqQueueService>(conn);
     service->CreateServiceHandler<ReqQueueMain>(conn,

@@ -13,8 +13,9 @@
  *         only to a single iteration.
  */
 
-#include <iostream>
 #include <vector>
+#include <fmt/compile.h>
+#include <fmt/printf.h>
 #include <gdbuspp/connection.hpp>
 #include <gdbuspp/proxy.hpp>
 
@@ -24,17 +25,24 @@
 
 void dump_requires_slot(ClientAttentionType type, ClientAttentionGroup group, struct RequiresSlot &reqdata)
 {
-    unsigned int t = (unsigned int)type;
-    unsigned int g = (unsigned int)group;
-
-    std::cout << "        Type: [" << std::to_string(t) << "] " << ClientAttentionType_str[t] << std::endl
-              << "       Group: [" << std::to_string(g) << "] " << ClientAttentionGroup_str[g] << std::endl
-              << "          Id: " << reqdata.id << std::endl
-              << "        Name: " << reqdata.name << std::endl
-              << "       Value: " << reqdata.value << std::endl
-              << " Description: " << reqdata.user_description << std::endl
-              << "    Provided: " << (reqdata.provided ? "True" : "False") << std::endl
-              << "------------------------------------------------------------" << std::endl;
+    fmt::print(FMT_COMPILE(
+                   "        Type: [{}] {:s}\n"
+                   "       Group: [{}] {:s}\n"
+                   "          Id: {}\n"
+                   "        Name: {}\n"
+                   "       Value: {}\n"
+                   " Description: {}\n"
+                   "    Provided: {}\n"
+                   "------------------------------------------------------------\n"),
+               type,
+               type,
+               group,
+               group,
+               reqdata.id,
+               reqdata.name,
+               reqdata.value,
+               reqdata.user_description,
+               reqdata.provided);
 }
 
 
@@ -76,7 +84,7 @@ int main()
     }
     catch (const DBus::Exception &excp)
     {
-        std::cerr << "-- ERROR -- |" << excp.GetRawError() << "|" << std::endl;
+        fmt::print(stderr, FMT_COMPILE("-- ERROR -- |{}|\n"), excp.GetRawError());
         return 1;
     }
     return 0;

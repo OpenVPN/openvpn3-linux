@@ -13,8 +13,8 @@
  *         automated test via Meson
  */
 
-#include <iostream>
-#include <sstream>
+#include <fmt/compile.h>
+#include <fmt/printf.h>
 #include <thread>
 #include <unistd.h>
 
@@ -27,7 +27,7 @@ int main(int argc, char **argv)
     int iterations = 100;
     if (argc < 2)
     {
-        std::cerr << argv[0] << ": path/to/request-queue-service [iterations]" << std::endl;
+        fmt::print(stderr, FMT_COMPILE("{}: path/to/request-queue-service [iterations]\n"), argv[0]);
         return 2;
     }
     std::string service_exe(argv[1]);
@@ -45,15 +45,16 @@ int main(int argc, char **argv)
             service_pid = fork();
             if (0 == service_pid)
             {
-                std::string logf = "request-queue-service-"
-                                   + std::to_string(getpid()) + ".log";
+                std::string logf = fmt::format(
+                    FMT_COMPILE("request-queue-service-{}.log"),
+                    getpid());
                 const char *argv[] = {"request-queue-service",
                                       logf.c_str(),
                                       nullptr};
                 execv(service_exe.c_str(), (char *const *)argv);
                 throw std::runtime_error("Failed starting request-queue-service");
             }
-            // std::cout << "-- request-queue-service pid: " << service_pid << std::endl;
+            // fmt::print("-- request-queue-service pid: {}\n", service_pid);
         });
     usleep(50000);
 
@@ -84,7 +85,7 @@ int main(int argc, char **argv)
         auto res = queue.QueueCheckTypeGroup();
         if (res.empty())
         {
-            std::cerr << "-- ERROR -- | empty response from queue.QueueCheckTypeGroup() |" << std::endl;
+            fmt::print(stderr, "-- ERROR -- | empty response from queue.QueueCheckTypeGroup() |\n");
             return 1;
         }
         bool up, cs, cd, pk, ap;
@@ -118,7 +119,7 @@ int main(int argc, char **argv)
                 break;
 
             default:
-                std::cerr << "-- ERROR -- | unknown group " << ClientAttentionGroup_str[(int)group] << " |" << std::endl;
+                fmt::print(stderr, "-- ERROR -- | unknown group {}\n", group);
                 return 1;
             }
 
@@ -129,25 +130,32 @@ int main(int argc, char **argv)
                     struct RequiresSlot reqdata;
                     reqdata = queue.QueueFetch(type, group, id);
 
-                    std::stringstream val;
                     uint32_t val_id = reqdata.id + chkval;
                     if (ClientAttentionGroup::CHALLENGE_AUTH_PENDING == reqdata.group)
                     {
                         // Inject some control characters which should be filtered
                         // out at the service side receiving the value
-                        val << "generated-data_" << reqdata.name << "\x0a\x0b_\r\n" + std::to_string(val_id);
+                        reqdata.value = fmt::format(
+                            FMT_COMPILE("generated-data_{}\x0a\x0b_\r\n{}"),
+                            reqdata.name,
+                            val_id);
                     }
                     else
                     {
-                        val << "generated-data_" << reqdata.name << "_" + std::to_string(val_id);
+                        reqdata.value = fmt::format(
+                            FMT_COMPILE("generated-data_{}_{}"),
+                            reqdata.name,
+                            val_id);
                     }
-                    reqdata.value = val.str();
+
                     queue.ProvideResponse(reqdata);
-                    // std::cout << "Provided: " << reqdata.name << "=" << reqdata.value << std::endl;
+                    // fmt::print(FMT_COMPILE("Provided: {:?} = {:?}\n"), reqdata.name, reqdata.value);
                 }
                 catch (const DBus::Exception &excp)
                 {
-                    std::cerr << "-- ERROR -- |" << excp.GetRawError() << "|" << std::endl;
+                    fmt::print(stderr,
+                               FMT_COMPILE("-- ERROR -- |{}|\n"),
+                               excp.GetRawError());
                     test_result = 1;
                     throw;
                 }
@@ -156,7 +164,7 @@ int main(int argc, char **argv)
 
         if (!up || !cs || !cd || !pk || !ap)
         {
-            std::cerr << "-- ERROR -- | one of type groups is missing |" << std::endl;
+            fmt::print(stderr, "-- ERROR -- | one of type groups is missing |\n");
             return 1;
         }
 
@@ -168,7 +176,7 @@ int main(int argc, char **argv)
         g_variant_unref(r);
         if (!chk)
         {
-            std::cerr << "-- ERROR -- | Validation failed" << std::endl;
+            fmt::print(stderr, "-- ERROR -- | Validation failed\n");
             return 1;
         }
     }
