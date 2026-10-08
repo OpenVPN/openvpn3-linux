@@ -47,7 +47,7 @@ void StreamLogWriter::WriteLogLine(LogTag::Ptr logtag,
 {
     if (log_meta && metadata && !metadata->empty())
     {
-        dest << (timestamp ? GetTimestamp() : "") << " "
+        dest << (timestamp ? GetLocaltime() : "") << " "
              << colour_init;
 
         if (!metadata->empty() && logtag)
@@ -58,7 +58,7 @@ void StreamLogWriter::WriteLogLine(LogTag::Ptr logtag,
              << std::endl;
     }
 
-    dest << (timestamp ? GetTimestamp() : "") << " "
+    dest << (timestamp ? GetLocaltime() : "") << " "
          << colour_init;
     if (prepend_prefix && logtag)
     {

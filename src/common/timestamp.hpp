@@ -2,8 +2,8 @@
 //
 //  SPDX-License-Identifier: AGPL-3.0-only
 //
-//  Copyright (C) 2018 - 2023  OpenVPN Inc <sales@openvpn.net>
-//  Copyright (C) 2018 - 2023  David Sommerseth <davids@openvpn.net>
+//  Copyright (C) 2018-  OpenVPN Inc <sales@openvpn.net>
+//  Copyright (C) 2018-  David Sommerseth <davids@openvpn.net>
 //
 
 /**
@@ -15,4 +15,13 @@
 
 #pragma once
 
-std::string GetTimestamp();
+#include <string>
+
+/**
+ *  Get a timestamp of the current date and time for the local
+ *  time zone.  Format is the ISO standard without time zone
+ *  - YYYY-MM-DD HH:MM:SS
+ *
+ * @return  Returns a string with the date and time
+ */
+std::string GetLocaltime();

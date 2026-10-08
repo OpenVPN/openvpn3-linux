@@ -30,7 +30,7 @@ TEST(common, GetTimestamp)
     tmp = localtime(&t);
 
     // Retrieve time stamp via the C++ implementation
-    std::string tstamp(GetTimestamp());
+    std::string tstamp(GetLocaltime());
 
     // Format the timestamp from the "C way"
     ASSERT_GT(strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M:%S ", tmp), 0)
