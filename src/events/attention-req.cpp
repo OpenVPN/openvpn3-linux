@@ -62,13 +62,13 @@ bool AttentionReq::empty() const
 
 std::string AttentionReq::Type() const
 {
-    return ClientAttentionType_str[static_cast<uint32_t>(type)];
+    return ClientAttentionType_str[static_cast<uint8_t>(type)];
 }
 
 
 std::string AttentionReq::Group() const
 {
-    return ClientAttentionGroup_str[static_cast<uint32_t>(group)];
+    return ClientAttentionGroup_str[static_cast<uint8_t>(group)];
 }
 
 
