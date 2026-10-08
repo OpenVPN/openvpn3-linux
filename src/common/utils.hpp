@@ -56,10 +56,10 @@ const char * get_package_version();
  *  The format of this string must be:
  *     OpenVPN3/Linux/$VERSION
  *
- * @return const std::string containing the string to be
+ * @return std::string containing the string to be
  *         used in the IV_GUI_VER field.
  */
-const std::string get_guiversion();
+std::string get_guiversion();
 
 
 /**

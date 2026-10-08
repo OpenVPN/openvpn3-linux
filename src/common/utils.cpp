@@ -6,14 +6,15 @@
 //  Copyright (C) 2017-  David Sommerseth <davids@openvpn.net>
 //
 
-#include <iostream>
-#include <sstream>
 #include <string>
 #include <cstring>
 #include <iomanip>
 #include <stdexcept>
 #include <algorithm>
 #include <string_view>
+#include <fmt/compile.h>
+#include <fmt/format.h>
+#include <fmt/printf.h>
 
 #include <unistd.h>
 #include <sys/types.h>
@@ -38,13 +39,33 @@ constexpr char package_version[] = PACKAGE_GUIVERSION;
 constexpr char package_version[] = "git:" CONFIGURE_GIT_REVISION CONFIGURE_GIT_FLAGS;
 #endif
 
+namespace error {
+class runtime : public std::runtime_error
+{
+  public:
+    runtime(const std::string &error)
+        : std::runtime_error(error)
+    {
+    }
+
+    template <typename... Args>
+        requires(sizeof...(Args) >= 1)
+    runtime(fmt::format_string<Args...> fmtstr,
+            Args &&...args)
+        : std::runtime_error(fmt::format(fmtstr, std::forward<Args>(args)...))
+    {
+    }
+};
+
+} // namespace error
+
 
 
 void drop_root()
 {
     if (getegid() == 0)
     {
-        std::cout << "[INFO] Dropping root group privileges to " << OPENVPN_GROUP << std::endl;
+        fmt::println("[INFO] Dropping root group privileges to " OPENVPN_GROUP);
 
         // Retrieve the group information
         errno = 0;
@@ -53,28 +74,28 @@ void drop_root()
         {
             if (errno == 0)
             {
-                throw std::runtime_error("Could not find the group ID for " + std::string(OPENVPN_GROUP));
+                throw error::runtime("Could not find the group ID for " OPENVPN_GROUP);
             }
-            throw std::runtime_error("An error occurred while calling getgrnam():"
-                                     + std::string(strerror(errno)));
+            throw error::runtime("An error occurred while calling getgrnam(): {}",
+                                 strerror(errno));
         }
         gid_t gid = groupinfo->gr_gid;
         if (-1 == setresgid(gid, gid, gid))
         {
-            throw std::runtime_error("Could not set the new group ID (" + std::to_string(gid) + ") "
-                                     + "for the user " + std::string(OPENVPN_GROUP));
+            throw error::runtime("Could not set the new process group ID ({}) for the group " OPENVPN_GROUP,
+                                 gid);
         }
 
         // Remove any potential supplementary groups
         if (-1 == setgroups(0, NULL))
         {
-            throw std::runtime_error("Could not remove supplementary groups");
+            throw error::runtime("Could not remove supplementary groups");
         }
     }
 
     if (geteuid() == 0)
     {
-        std::cout << "[INFO] Dropping root user privileges to " << OPENVPN_USERNAME << std::endl;
+        fmt::println("[INFO] Dropping root user privileges to " OPENVPN_USERNAME);
 
         // Retrieve the user information
         struct passwd *userinfo = getpwnam(OPENVPN_USERNAME);
@@ -82,17 +103,17 @@ void drop_root()
         {
             if (errno == 0)
             {
-                throw std::runtime_error("Could not find the User ID for " + std::string(OPENVPN_USERNAME));
+                throw error::runtime("Could not find the User ID for " OPENVPN_USERNAME);
             }
-            throw std::runtime_error("An error occurred while calling getgrnam():"
-                                     + std::string(strerror(errno)));
+            throw error::runtime("An error occurred while calling getgrnam(): {}",
+                                 strerror(errno));
         }
 
         uid_t uid = userinfo->pw_uid;
         if (-1 == setresuid(uid, uid, uid))
         {
-            throw std::runtime_error("Could not set the new user ID (" + std::to_string(uid) + ") "
-                                     + "for the user " + OPENVPN_USERNAME);
+            throw error::runtime("Could not set the new process user ID ({}) for the user " OPENVPN_USERNAME,
+                                 uid);
         }
     }
 }
@@ -100,31 +121,30 @@ void drop_root()
 
 std::string get_program_version(const std::string &component)
 {
-    std::stringstream ver;
+    std::string ver = fmt::format(
+        FMT_COMPILE("{} {} ({})\n"
+                    "ASIO version: {}.{}.{}\n"),
+        PACKAGE_NAME,
+        package_version,
+        simple_basename(component),
+        ASIO_VERSION / 100000,
+        ASIO_VERSION / 100 % 1000,
+        ASIO_VERSION / 100000);
 
-    ver << PACKAGE_NAME << " " << package_version;
-
-    //  Simplistic basename() approach, extracting just the filename
-    //  of the binary from argv[0]
-    ver << " (" << simple_basename(component) << ")"
-        << std::endl;
-
-    ver << "ASIO version: " << ASIO_VERSION / 100000 << '.' << ASIO_VERSION / 100 % 1000 << '.' << ASIO_VERSION % 100 << '\n';
 #if defined(OPENVPN_TUN_BUILDER_BASE_H)
-    ver << ClientAPI::OpenVPNClient::platform() << std::endl;
+    ver.append(fmt::format(FMT_COMPILE("{}\n"), ClientAPI::OpenVPNClient::platform()));
 #else
-    ver << openvpn::platform_string();
+    ver.append(openvpn::platform_string());
 #if defined(ENABLE_OVPNDCO)
-    ver << " [DCO]";
+    ver.append(" [DCO]");
 #endif
 #if defined(OPENVPN_DEBUG)
-    ver << " built on " __DATE__ " " __TIME__;
+    ver.append(fmt::format(FMT_COMPILE(" built on {} {}"), __DATE__, __TIME__));
 #endif // OPENVPN_DEBUG
 #endif // OPENVPN_TUN_BUILDER_BASE_H
-    ver << std::endl
-        << openvpn_copyright;
+    ver.append(fmt::format(FMT_COMPILE("\n{}"), openvpn_copyright));
 
-    return ver.str();
+    return ver;
 }
 
 
@@ -134,11 +154,10 @@ const char *get_package_version()
 }
 
 
-const std::string get_guiversion()
+std::string get_guiversion()
 {
 #ifdef CONFIGURE_GIT_REVISION
-    return std::string(PACKAGE_NAME)
-           + "#git:" + std::string(CONFIGURE_GIT_REVISION CONFIGURE_GIT_FLAGS);
+    return std::string(PACKAGE_NAME "#git:" CONFIGURE_GIT_REVISION CONFIGURE_GIT_FLAGS);
 #else
     return std::string(PACKAGE_NAME "/" PACKAGE_GUIVERSION);
 #endif
