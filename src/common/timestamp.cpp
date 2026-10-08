@@ -12,23 +12,17 @@
  * @brief  Simple functions for retriveving time/date related information
  */
 
-#include <sstream>
-#include <iomanip>
+#include <fmt/chrono.h>
+#include <fmt/compile.h>
+#include <fmt/format.h>
 #include <string>
 
 
 std::string GetLocaltime()
 {
-    time_t now = time(0);
-    tm *ltm = localtime(&now);
+    auto now = std::time(nullptr);
+    std::tm ltm{};
+    localtime_r(&now, &ltm); // POSIX; thread-safe reentrant variant
 
-    std::stringstream ret;
-    ret << 1900 + ltm->tm_year
-        << "-" << std::setw(2) << std::setfill('0') << 1 + ltm->tm_mon
-        << "-" << std::setw(2) << std::setfill('0') << ltm->tm_mday
-        << " " << std::setw(2) << std::setfill('0') << ltm->tm_hour
-        << ":" << std::setw(2) << std::setfill('0') << ltm->tm_min
-        << ":" << std::setw(2) << std::setfill('0') << ltm->tm_sec
-        << " ";
-    return ret.str();
+    return fmt::format("{:%F %T} ", ltm);
 }
