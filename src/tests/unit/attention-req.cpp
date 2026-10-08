@@ -14,6 +14,9 @@
 
 #include <iostream>
 #include <string>
+#include <fmt/compile.h>
+#include <fmt/format.h>
+#include <fmt/printf.h>
 #include <sstream>
 
 #include <gtest/gtest.h>
@@ -133,6 +136,34 @@ TEST(AttentionReq, GetGVariantTuple)
 }
 
 
+TEST(AttentionReq, string_type)
+{
+    for (int tidx = 0; tidx < ClientAttentionTypeCount; tidx++)
+    {
+        Events::AttentionReq ev(static_cast<ClientAttentionType>(tidx),
+                                ClientAttentionGroup::UNSET,
+                                "Testing string extraction");
+        // Stop instantly on errors. If the indexes are out of sync,
+        // the ClientAttentionType enums need to be aligned with ClientAttentionType_str
+        ASSERT_STREQ(ev.Type().c_str(), ClientAttentionType_str[tidx].c_str());
+    }
+}
+
+
+TEST(AttentionReq, string_group)
+{
+    for (int gidx = 0; gidx < ClientAttentionGroupCount; gidx++)
+    {
+        Events::AttentionReq ev(ClientAttentionType::UNSET,
+                                static_cast<ClientAttentionGroup>(gidx),
+                                "Testing string extraction");
+        // Stop instantly on errors. If the indexes are out of sync,
+        // the ClientAttentionGroup enums need to be aligned with ClientAttentionGroup_str
+        ASSERT_STREQ(ev.Group().c_str(), ClientAttentionGroup_str[gidx].c_str());
+    }
+}
+
+
 TEST(AttentionReq, stringstream)
 {
     Events::AttentionReq status(ClientAttentionType::CREDENTIALS,
@@ -144,6 +175,42 @@ TEST(AttentionReq, stringstream)
     std::string expect("AttentionReq(User Credentials, Private key passphrase): "
                        "Private Key passphrase");
     EXPECT_EQ(chk.str(), expect);
+}
+
+
+TEST(ClientAttentionType, fmt)
+{
+    for (int tidx = 0; tidx < ClientAttentionTypeCount; tidx++)
+    {
+        // Stop instantly on errors. If the indexes are out of sync,
+        // the ClientAttentionType enums need to be aligned with ClientAttentionType_str
+
+        auto type = static_cast<ClientAttentionType>(tidx);
+        std::string type_num = fmt::format(FMT_COMPILE("{}"), type);
+        std::string expect_num = std::to_string(tidx);
+        ASSERT_EQ(type_num, expect_num);
+
+        std::string type_str = fmt::format(FMT_COMPILE("{:s}"), type);
+        ASSERT_EQ(type_str, ClientAttentionType_str[tidx]);
+    }
+}
+
+
+TEST(ClientAttentionGroup, fmt)
+{
+    for (int tidx = 0; tidx < ClientAttentionGroupCount; tidx++)
+    {
+        // Stop instantly on errors. If the indexes are out of sync,
+        // the ClientAttentionType enums need to be aligned with ClientAttentionType_str
+
+        auto group = static_cast<ClientAttentionGroup>(tidx);
+        std::string group_num = fmt::format(FMT_COMPILE("{}"), group);
+        std::string expect_num = std::to_string(tidx);
+        ASSERT_EQ(group_num, expect_num);
+
+        std::string group_str = fmt::format(FMT_COMPILE("{:s}"), group);
+        ASSERT_EQ(group_str, ClientAttentionGroup_str[tidx]);
+    }
 }
 
 
