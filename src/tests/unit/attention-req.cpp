@@ -12,7 +12,6 @@
  * @brief  Unit test for struct AttentionReq
  */
 
-#include <iostream>
 #include <string>
 #include <fmt/compile.h>
 #include <fmt/format.h>
@@ -31,22 +30,26 @@ std::string test_empty(const Events::AttentionReq &ev, const bool expect)
     bool r = ev.empty();
     if (expect != r)
     {
-        return std::string("test_empty():  ")
-               + "ev.empty() = " + (r ? "true" : "false")
-               + " [expected: " + (expect ? "true" : "false") + "]";
+        return fmt::format(
+            FMT_COMPILE("test_emtpy(): ev.emtpy() = {} [expected: {}]"),
+            r,
+            expect);
     }
 
+    // This part of the test will only trigger if Events::AttentionReq::empty() fails
     r = (ClientAttentionType::UNSET == ev.type
          && ClientAttentionGroup::UNSET == ev.group
          && ev.Message().empty());
     if (expect != r)
     {
-        return std::string("test_empty() - Member check:  ")
-               + "(" + std::to_string(static_cast<uint32_t>(ev.group)) + ", "
-               + std::to_string(static_cast<uint32_t>(ev.group)) + "', "
-               + "message.size=" + std::to_string(ev.message.size()) + ") ..."
-               + " is " + (r ? "EMPTY" : "NON-EMPTY")
-               + " [expected: " + (expect ? "EMPTY" : "NON-EMPTY") + "]";
+        return fmt::format(
+            FMT_COMPILE("test_empty() - Member check: ({}, {}, {:?}), message.size={}) is {} [expected: {}]"),
+            ev.type,
+            ev.group,
+            ev.message,
+            ev.message.size(),
+            (r ? "EMPTY" : "NON-EMPTY"),
+            (expect ? "EMTPTY" : "NON-EMTPY"));
     }
     return "";
 };
@@ -172,9 +175,24 @@ TEST(AttentionReq, stringstream)
 
     std::stringstream chk;
     chk << status;
-    std::string expect("AttentionReq(User Credentials, Private key passphrase): "
-                       "Private Key passphrase");
+    std::string expect("AttentionReq('User Credentials', 'Private key passphrase'): "
+                       "'Private Key passphrase'");
     EXPECT_EQ(chk.str(), expect);
+}
+
+
+TEST(AttentionReq, fmt)
+{
+    Events::AttentionReq status(ClientAttentionType::ACCESS_PERM,
+                                ClientAttentionGroup::HTTP_PROXY_CREDS,
+                                "Weird test");
+    std::string num = fmt::format(FMT_COMPILE("{:n}"), status);
+    std::string num_expect("AttentionReq(3, 2): \"Weird test\"");
+    EXPECT_EQ(num, num_expect);
+
+    std::string str = fmt::format(FMT_COMPILE("{}"), status);
+    std::string str_expect("AttentionReq('Requesting access permission', 'HTTP proxy credentials'): 'Weird test'");
+    EXPECT_EQ(str, str_expect);
 }
 
 
