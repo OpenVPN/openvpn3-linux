@@ -17,8 +17,7 @@
  *         front-end.
  */
 
-#include <iostream>
-#include <sstream>
+
 #include <map>
 #include <mutex>
 #include <vector>
@@ -26,6 +25,9 @@
 #include <exception>
 #include <cassert>
 #include <stdint.h>
+#include <fmt/compile.h>
+#include <fmt/format.h>
+#include <fmt/printf.h>
 #include <gdbuspp/glib2/utils.hpp>
 #include <gdbuspp/object/base.hpp>
 
@@ -54,12 +56,6 @@ RequiresSlot::RequiresSlot()
  */
 RequiresQueueException::RequiresQueueException(const std::string &err)
     : DBus::Exception("RequiresQueue", err)
-{
-}
-
-
-RequiresQueueException::RequiresQueueException(const std::string &errname, const std::string &errmsg)
-    : DBus::Exception("RequiresQueue", errname + ": " + errmsg)
 {
 }
 
@@ -184,7 +180,7 @@ void RequiresQueue::ClearAll() noexcept
         // We ignore errors in this case.
         // If this fails, we use spend a bit
         // more memory than strictly needed.
-        std::cerr << "RequiresQueue::ClearAll() failed. Ignored." << std::endl;
+        fmt::print(stderr, "RequiresQueue::ClearAll() failed. Ignored.\n");
     }
 }
 
@@ -225,8 +221,7 @@ GVariant *RequiresQueue::QueueFetchGVariant(GVariant *parameters) const
             {
                 if (e.provided)
                 {
-                    throw RequiresQueueException("net.openvpn.v3.already-provided",
-                                                 "User input already provided");
+                    throw RequiresQueueException("User input already provided");
                 }
 
                 GVariantBuilder *elmts = glib2::Builder::Create("(uuussb)");
@@ -241,8 +236,7 @@ GVariant *RequiresQueue::QueueFetchGVariant(GVariant *parameters) const
             }
         }
     }
-    throw RequiresQueueException("net.openvpn.v3.element-not-found",
-                                 "No requires queue element found");
+    throw RequiresQueueException("No requires queue element found");
 }
 
 
@@ -272,14 +266,12 @@ void RequiresQueue::UpdateEntry(ClientAttentionType type,
             }
             else
             {
-                throw RequiresQueueException("net.openvpn.v3.error.input-already-provided",
-                                             "Request ID " + std::to_string(id)
-                                                 + " has already been provided");
+                throw RequiresQueueException("Request ID {} has already been provided",
+                                             id);
             }
         }
     }
-    throw RequiresQueueException("net.openvpn.v3.invalid-input",
-                                 "No matching entry found in the request queue");
+    throw RequiresQueueException("No matching entry found in the request queue");
 }
 
 
@@ -297,9 +289,7 @@ void RequiresQueue::UpdateEntry(GVariant *indata)
 
     if (value.empty())
     {
-        throw RequiresQueueException("net.openvpn.v3.error.invalid-input",
-                                     "No value provided for RequiresSlot ID "
-                                         + std::to_string(id));
+        throw RequiresQueueException("No value provided for RequiresSlot ID {}", id);
     }
 
     UpdateEntry(type, group, id, value);
@@ -324,8 +314,8 @@ void RequiresQueue::ResetValue(ClientAttentionType type,
 
 
 std::string RequiresQueue::GetResponse(ClientAttentionType type,
-                                             ClientAttentionGroup group,
-                                             uint32_t id) const
+                                       ClientAttentionGroup group,
+                                       uint32_t id) const
 {
     for (auto &e : slots)
     {
@@ -343,8 +333,8 @@ std::string RequiresQueue::GetResponse(ClientAttentionType type,
 
 
 std::string RequiresQueue::GetResponse(ClientAttentionType type,
-                                             ClientAttentionGroup group,
-                                             const std::string &name) const
+                                       ClientAttentionGroup group,
+                                       const std::string &name) const
 {
     for (auto &e : slots)
     {

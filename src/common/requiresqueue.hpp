@@ -69,15 +69,14 @@ class RequiresQueueException : public DBus::Exception
      */
     RequiresQueueException(const std::string &err);
 
-    /**
-     *  Used for both state signalling and errors
-     *
-     * @param errname  A string containing a "tag name" of the state/error
-     * @param errmsg   A string describing the event
-     */
-    RequiresQueueException(const std::string &errname, const std::string &errmsg);
 
-    virtual ~RequiresQueueException() noexcept = default;
+    template <typename... Args>
+        requires(sizeof...(Args) >= 1)
+    RequiresQueueException(fmt::format_string<Args...> fmtstr,
+                           Args &&...args)
+        : DBus::Exception("RequiresQueue", fmt::format(fmtstr, std::forward<Args>(args)...))
+    {
+    }
 };
 
 
