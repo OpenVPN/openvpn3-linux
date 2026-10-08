@@ -89,3 +89,13 @@ class PlatformInfo
     DBus::Proxy::Client::Ptr proxy{nullptr};
     DBus::Proxy::TargetPreset::Ptr hostname1_tgt{nullptr};
 };
+
+
+/**
+ *  libfmt / fmt::format support, wrapping
+ *  Json::Value::operator<<()
+ */
+template <>
+struct fmt::formatter<PlatformInfo> : fmt::ostream_formatter
+{
+};

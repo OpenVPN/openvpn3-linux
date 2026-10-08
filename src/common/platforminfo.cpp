@@ -12,6 +12,8 @@
  * @brief  Provides an API for retrieving OS/platform details
  */
 
+#include <fmt/compile.h>
+#include <fmt/format.h>
 #include <gdbuspp/proxy/utils.hpp>
 
 #include "platforminfo.hpp"
@@ -118,9 +120,12 @@ std::string PlatformInfo::str() const
                 "Error retrieving platform information");
         }
 
-        os_name = std::string("generic:") + std::string(info.sysname) + "/"
-                  + std::string(info.release) + "/" + std::string(info.version)
-                  + "/" + std::string(info.machine);
+        os_name = fmt::format(
+            FMT_COMPILE("generic:{}/{}/{}/{}"),
+            info.sysname,
+            info.release,
+            info.version,
+            info.machine);
     }
     return os_name;
 }
