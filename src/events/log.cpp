@@ -119,30 +119,23 @@ Log &Log::KeepNL() noexcept
 
 std::string Log::GetMessage() const
 {
+    std::string raw_message = filter_ctrl_chars(message_, !keep_nl_);
     if (indent_ == 0)
     {
-        return filter_ctrl_chars(message_, !keep_nl_);
+        return raw_message;
     }
 
-    std::string raw_message = filter_ctrl_chars(message_, !keep_nl_);
-    auto lines = raw_message
-                 | std::views::split('\n')
-                 | std::views::transform([](auto &&r)
-                                         {
-                                             return std::string_view(r.begin(), r.end());
-                                         });
-
+    const auto indent_str = std::string("\n").append(indent_, ' ');
     std::string ret;
     bool first = true;
-    for (std::string_view line : lines)
+    for (auto &&line : raw_message | std::views::split('\n'))
     {
         if (!first)
         {
-            ret += '\n';
-            ret.append(indent_, ' ');
+            ret.append(indent_str);
         }
         first = false;
-        ret += line;
+        ret.append(line.begin(), line.end());
     }
     return ret;
 }
