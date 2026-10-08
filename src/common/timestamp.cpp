@@ -29,7 +29,7 @@ std::string GetLocaltime()
 }
 
 
-std::string get_local_tstamp(std::time_t epoch)
+std::string ConvertToLocaltime(std::time_t epoch)
 {
     if (epoch > 0)
     {

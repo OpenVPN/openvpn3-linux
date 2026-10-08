@@ -37,7 +37,6 @@ using XmlDocPtr = std::shared_ptr<openvpn::Xml::Document>;
 #include "dbus/requiresqueue-proxy.hpp"
 #include "client/statistics.hpp"
 #include "common/timestamp.hpp"
-#include "common/utils.hpp"
 #include "events/status.hpp"
 #include "log/log-helpers.hpp"
 #include "log/dbus-log.hpp"
@@ -608,7 +607,7 @@ class Session : public DBusRequiresQueueProxy
     {
         std::time_t sess_created = proxy->GetProperty<uint64_t>(target,
                                                                 "session_created");
-        return get_local_tstamp(sess_created);
+        return ConvertToLocaltime(sess_created);
     }
 
 

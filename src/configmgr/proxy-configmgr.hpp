@@ -798,7 +798,7 @@ class OpenVPN3ConfigurationProxy
     {
         std::time_t tstmp = proxy->GetProperty<uint64_t>(proxy_tgt,
                                                          "last_used_timestamp");
-        return get_local_tstamp(tstmp);
+        return ConvertToLocaltime(tstmp);
     }
 
     /**
@@ -824,7 +824,7 @@ class OpenVPN3ConfigurationProxy
     {
         std::time_t tstmp = proxy->GetProperty<uint64_t>(proxy_tgt,
                                                          "import_timestamp");
-        return get_local_tstamp(tstmp);
+        return ConvertToLocaltime(tstmp);
     }
 
     /**
