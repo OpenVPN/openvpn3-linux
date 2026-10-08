@@ -33,11 +33,6 @@
 #include <openvpn/common/platform_string.hpp>
 
 
-#ifndef CONFIGURE_GIT_REVISION
-constexpr char package_version[] = PACKAGE_GUIVERSION;
-#else
-constexpr char package_version[] = "git:" CONFIGURE_GIT_REVISION CONFIGURE_GIT_FLAGS;
-#endif
 
 namespace error {
 class runtime : public std::runtime_error
@@ -125,7 +120,7 @@ std::string get_program_version(const std::string &component)
         FMT_COMPILE("{} {} ({})\n"
                     "ASIO version: {}.{}.{}\n"),
         PACKAGE_NAME,
-        package_version,
+        PACKAGE_GUIVERSION,
         simple_basename(component),
         ASIO_VERSION / 100000,
         ASIO_VERSION / 100 % 1000,
@@ -150,17 +145,13 @@ std::string get_program_version(const std::string &component)
 
 const char *get_package_version()
 {
-    return package_version;
+    return PACKAGE_GUIVERSION;
 }
 
 
 std::string get_guiversion()
 {
-#ifdef CONFIGURE_GIT_REVISION
-    return std::string(PACKAGE_NAME "#git:" CONFIGURE_GIT_REVISION CONFIGURE_GIT_FLAGS);
-#else
     return std::string(PACKAGE_NAME "/" PACKAGE_GUIVERSION);
-#endif
 }
 
 
