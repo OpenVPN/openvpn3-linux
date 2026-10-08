@@ -270,6 +270,31 @@ executable('get-service-version-prop',
     include_directories: [include_dirs, '../..'],
     )
 
+getlocaltime = executable('getlocaltime',
+    [
+        'misc/gettimestamp.cpp',
+    ],
+    build_by_default: build_test_programs,
+    link_with: [
+        common_code,
+    ],
+    dependencies: [
+        base_dependencies,
+    ],
+    include_directories: [include_dirs, '../..'],
+)
+
+test('getlocaltime',
+    find_program('misc/test-getlocaltime.sh'),
+    args: [
+        meson.current_build_dir(),
+    ],
+    depends: [
+        getlocaltime,
+    ]
+)
+
+
 executable('journal-log-parse',
     [
         'misc/journal-log-parse-test.cpp',

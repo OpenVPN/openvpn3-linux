@@ -2,23 +2,25 @@
 //
 //  SPDX-License-Identifier: AGPL-3.0-only
 //
-//  Copyright (C) 2017 - 2023  OpenVPN Inc <sales@openvpn.net>
-//  Copyright (C) 2017 - 2023  David Sommerseth <davids@openvpn.net>
+//  Copyright (C) 2017-  OpenVPN Inc <sales@openvpn.net>
+//  Copyright (C) 2017-  David Sommerseth <davids@openvpn.net>
 //
 
 /**
  * @file   gettimestamp.cpp
  *
- * @brief  Tests the GetTimestamp() function
+ * @brief  Tests the GetLocaltime() function
  */
 
-#include <iostream>
+#include <fmt/compile.h>
+#include <fmt/printf.h>
 
 #include "common/timestamp.hpp"
 
 
 int main()
 {
-    std::cout << "Current Timestamp: " << GetTimestamp() << std::endl;
+    fmt::print(FMT_COMPILE("Current Timestamp: {}\n"), GetLocaltime());
     return 0;
 }
+// ambiguous
