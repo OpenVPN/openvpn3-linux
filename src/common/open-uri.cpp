@@ -14,7 +14,8 @@
  */
 
 #include <string>
-#include <sstream>
+#include <fmt/compile.h>
+#include <fmt/format.h>
 #include <glib.h>
 #include <gio/gio.h>
 #include <gio/gdesktopappinfo.h>
@@ -27,10 +28,11 @@ OpenURIresult open_uri(const std::string &uri)
     GError *error = nullptr; // RIAA not possible: crosses initialization of ‘GError* error’
     OpenURIresult ret = NewOpenURIresult();
     char *scheme = g_uri_parse_scheme(uri.c_str());
+
     if (!scheme || 0 == scheme[0])
     {
         ret->status = OpenURIstatus::INVALID;
-        ret->message = std::string("Could not parse URI: ") + uri;
+        ret->message = fmt::format(FMT_COMPILE("Could not parse URI: {}"), uri);
         goto exit;
     }
 
@@ -41,8 +43,8 @@ OpenURIresult open_uri(const std::string &uri)
     else
     {
         ret->status = OpenURIstatus::FAIL;
-        ret->message = std::string("Failed to open URI: ")
-                       + std::string(error->message);
+        ret->message = fmt::format(FMT_COMPILE("Failed to open URI: {}"),
+                                   error->message);
         g_clear_error(&error);
     }
 
