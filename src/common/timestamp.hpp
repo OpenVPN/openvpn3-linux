@@ -15,6 +15,7 @@
 
 #pragma once
 
+#include <ctime>
 #include <string>
 
 /**
@@ -25,3 +26,13 @@
  * @return  Returns a string with the date and time
  */
 std::string GetLocaltime();
+
+
+/**
+ *  Converts a time_t (epoch) value to a human readable
+ *  date/time string, based on the local time zone.
+ *
+ * @param epoch         time_t value to convert
+ * @return std::string containing the human readable representation
+ */
+std::string get_local_tstamp(std::time_t epoch);

@@ -18,6 +18,7 @@
 #include <fmt/format.h>
 
 #include "common/open-uri.hpp"
+#include "common/utils.hpp"
 #include "helpers.hpp"
 
 

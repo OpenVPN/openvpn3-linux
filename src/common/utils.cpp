@@ -161,18 +161,6 @@ void set_console_echo(bool echo)
 }
 
 
-std::string get_local_tstamp(std::time_t epoch)
-{
-    if (epoch > 0)
-    {
-        std::stringstream tstmp;
-        tstmp << std::put_time(std::localtime(&epoch), "%F %X");
-        return std::string(tstmp.str());
-    }
-    return "";
-}
-
-
 bool is_colour_terminal()
 {
     if (getenv("NO_COLOR"))

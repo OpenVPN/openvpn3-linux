@@ -12,6 +12,7 @@
  * @brief  Simple functions for retriveving time/date related information
  */
 
+#include <ctime>
 #include <fmt/chrono.h>
 #include <fmt/compile.h>
 #include <fmt/format.h>
@@ -25,4 +26,16 @@ std::string GetLocaltime()
     localtime_r(&now, &ltm); // POSIX; thread-safe reentrant variant
 
     return fmt::format("{:%F %T} ", ltm);
+}
+
+
+std::string get_local_tstamp(std::time_t epoch)
+{
+    if (epoch > 0)
+    {
+        std::tm ltm{};
+        localtime_r(&epoch, &ltm);
+        return fmt::format("{:%F %X}", ltm);
+    }
+    return "";
 }

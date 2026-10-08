@@ -19,7 +19,7 @@
 #include <gdbuspp/proxy/utils.hpp>
 
 #include "dbus/constants.hpp"
-#include "common/utils.hpp"
+#include "common/timestamp.hpp"
 #include "configmgr/overrides.hpp"
 
 

@@ -36,6 +36,7 @@ using XmlDocPtr = std::shared_ptr<openvpn::Xml::Document>;
 
 #include "dbus/requiresqueue-proxy.hpp"
 #include "client/statistics.hpp"
+#include "common/timestamp.hpp"
 #include "common/utils.hpp"
 #include "events/status.hpp"
 #include "log/log-helpers.hpp"
