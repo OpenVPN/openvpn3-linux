@@ -169,7 +169,7 @@ void Commands::ShellCompletion::list_commands()
         }
     }
     fmt::print(FMT_COMPILE("{}\n"),
-               fmt::join(cmdlist, ", "));
+               fmt::join(cmdlist, " "));
 }
 
 
