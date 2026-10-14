@@ -28,8 +28,8 @@
 
 #define OPENVPN_EXTERN extern
 #include <openvpn/io/io.hpp>
+#include <openvpn/dco/genl.hpp>
 #include <openvpn/tun/tunmtu.hpp>
-#include <openvpn/tun/linux/client/genl.hpp>
 #include <openvpn/tun/linux/client/tuncli.hpp>
 
 
