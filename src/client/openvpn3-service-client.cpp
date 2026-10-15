@@ -35,6 +35,7 @@
 #include <gdbuspp/service.hpp>
 
 #include "build-config.h"
+#include "build-version.h"
 
 // This needs to be included before any of the OpenVPN 3 Core
 // header files.  This is needed to enable the D-Bus logging

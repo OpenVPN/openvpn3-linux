@@ -21,6 +21,7 @@
 #pragma once
 
 #include "build-config.h"
+#include "build-version.h"
 
 #include <fmt/compile.h>
 #include <fmt/format.h>

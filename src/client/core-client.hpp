@@ -20,6 +20,7 @@
 #pragma once
 
 #include "build-config.h"
+#include "build-version.h"
 
 #include <string>
 #include <thread>

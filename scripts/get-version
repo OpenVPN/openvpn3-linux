@@ -16,9 +16,11 @@ set -u
 
 PROJECT_ROOT="$(dirname $0)/.."
 VERSION_RE='^v[[:digit:]]+(|\.[[:alnum:]]+)(|_[[:alnum:]]+)$'
+CORE_MODE=0
 if [ $1 = "--core-version" ]; then
     PROJECT_ROOT="$(dirname $0)/../openvpn3-core"
     VERSION_RE='^release/3\.[[:digit:]]+(|\.[[:digit:]]+)$'
+    CORE_MODE=1
 fi
 VERSION="noversion"
 PRODVERSION="noversion"
@@ -40,6 +42,9 @@ if [ -e "${PROJECT_ROOT}/.git" ]; then
     if [ $ec -ne 0  ]; then
         # Presume not a version tag, so use commit reference
         VERSION="$(git --git-dir ${PROJECT_ROOT}/.git rev-parse --symbolic-full-name HEAD | cut -d/ -f3-)_$(git --git-dir ${PROJECT_ROOT}/.git rev-parse --short=16 HEAD)"
+        if [ ${CORE_MODE} -eq 1 ]; then
+            VERSION="3.git:${VERSION}"
+        fi
         PRODVERSION="$(echo $VERSION | sed 's#/#_#g')"
     else
         # bash could use ${VERSION:1}, but we try to make it
