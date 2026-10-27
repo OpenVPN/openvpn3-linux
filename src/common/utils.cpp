@@ -15,6 +15,7 @@
 #include <fmt/compile.h>
 #include <fmt/format.h>
 #include <fmt/printf.h>
+#include <gdbuspp/version.hpp>
 
 #include <unistd.h>
 #include <sys/types.h>
@@ -116,30 +117,31 @@ void drop_root()
 
 std::string get_program_version(const std::string &component)
 {
-    std::string ver = fmt::format(
+#if defined(OPENVPN_TUN_BUILDER_BASE_H)
+    std::string core_ver{fmt::format(FMT_COMPILE("{}\n"), ClientAPI::OpenVPNClient::platform())};
+#else
+    std::string core_ver{openvpn::platform_string()};
+#if defined(ENABLE_OVPNDCO)
+    core_ver.append(" [DCO]");
+#endif
+#if defined(OPENVPN_DEBUG)
+    core_ver.append(fmt::format(FMT_COMPILE(" built on {} {}"), __DATE__, __TIME__));
+#endif // OPENVPN_DEBUG
+#endif // OPENVPN_TUN_BUILDER_BASE_H
+
+    return fmt::format(
         FMT_COMPILE("{} {} ({})\n"
-                    "ASIO version: {}.{}.{}\n"),
+                    "{}\n"
+                    "ASIO version: {}.{}.{}\n"
+                    "{}"),
         PACKAGE_NAME,
         PACKAGE_GUIVERSION,
         simple_basename(component),
+        core_ver,
         ASIO_VERSION / 100000,
         ASIO_VERSION / 100 % 1000,
-        ASIO_VERSION / 100000);
-
-#if defined(OPENVPN_TUN_BUILDER_BASE_H)
-    ver.append(fmt::format(FMT_COMPILE("{}\n"), ClientAPI::OpenVPNClient::platform()));
-#else
-    ver.append(openvpn::platform_string());
-#if defined(ENABLE_OVPNDCO)
-    ver.append(" [DCO]");
-#endif
-#if defined(OPENVPN_DEBUG)
-    ver.append(fmt::format(FMT_COMPILE(" built on {} {}"), __DATE__, __TIME__));
-#endif // OPENVPN_DEBUG
-#endif // OPENVPN_TUN_BUILDER_BASE_H
-    ver.append(fmt::format(FMT_COMPILE("\n{}"), openvpn_copyright));
-
-    return ver;
+        ASIO_VERSION / 100000,
+        GDBusPP::GetVersion());
 }
 
 
