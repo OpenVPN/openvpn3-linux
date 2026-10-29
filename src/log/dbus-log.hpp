@@ -199,4 +199,5 @@ class LogSender : public DBus::Signals::Group,
 
   private:
     Events::Log last_logevent;
+    const bool dbus_connected{false};
 };

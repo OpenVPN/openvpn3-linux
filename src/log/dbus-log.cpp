@@ -26,7 +26,8 @@
 LogSender::LogSender(LogWriter *lgwr)
     : DBus::Signals::Group(nullptr, "/", ""),
       Log::EventFilter(6),
-      logwr(lgwr)
+      logwr(lgwr),
+      dbus_connected(false)
 {
 }
 
@@ -40,7 +41,8 @@ LogSender::LogSender(DBus::Connection::Ptr dbuscon,
     : DBus::Signals::Group(dbuscon, objpath, interf),
       Log::EventFilter(3),
       logwr(lgwr),
-      log_group(lgroup)
+      log_group(lgroup),
+      dbus_connected(dbuscon != nullptr)
 {
     RegisterSignal("Log",
                    Events::Log::SignalDeclaration(session_token));
@@ -77,6 +79,12 @@ void LogSender::Log(const Events::Log &logev, bool no_duplicates)
     if (logwr)
     {
         logwr->Write(logev);
+    }
+
+    // Skip sending when DBus is not connected to avoid memory leak
+    if (!dbus_connected)
+    {
+        return;
     }
 
     SendGVariant("Log", logev.GetGVariantTuple());
