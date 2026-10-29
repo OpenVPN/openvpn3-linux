@@ -145,6 +145,7 @@ int test_gvariant()
     auto type = glib2::Value::Extract<uint32_t>(chk, 0);
     auto dev_s = glib2::Value::Extract<std::string>(chk, 1);
     GVariant *details = glib2::Value::ExtractChild(chk, 2);
+    g_variant_unref(chk);
 
     NetCfgChangeDetails det_s;
     auto record_parser = [&det_s](GVariant *record)
@@ -154,6 +155,7 @@ int test_gvariant()
         det_s[key] = value;
     };
     glib2::Value::IterateArray(details, record_parser);
+    g_variant_unref(details);
 
     if ((guint)g_state.type != type
         || g_state.device != dev_s
