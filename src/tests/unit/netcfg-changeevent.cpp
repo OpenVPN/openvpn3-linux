@@ -12,7 +12,6 @@
  * @brief  Unit test for struct NetCfgChangeEvent
  */
 
-#include <iostream>
 #include <string>
 #include <sstream>
 #include <gdbuspp/glib2/utils.hpp>

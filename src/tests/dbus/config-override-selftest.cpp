@@ -23,7 +23,6 @@
 #include <gdbuspp/connection.hpp>
 #include <gdbuspp/object/path.hpp>
 
-#include "dbus/constants.hpp"
 #include "configmgr/proxy-configmgr.hpp"
 
 
