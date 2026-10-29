@@ -13,6 +13,7 @@
 #include <limits>
 #include <regex>
 #include <vector>
+
 #include <gdbuspp/glib2/utils.hpp>
 #include <gdbuspp/object/path.hpp>
 #include <gdbuspp/proxy.hpp>
@@ -594,9 +595,10 @@ class OpenVPN3ConfigurationProxy
             glib2::Builder::Add(params, override.key);
             glib2::Builder::Add<GVariant *>(params, glib2::Value::Create(value));
 
-            proxy->Call(proxy_tgt,
-                        "SetOverride",
-                        glib2::Builder::Finish(params));
+            GVariant *res = proxy->Call(proxy_tgt,
+                                        "SetOverride",
+                                        glib2::Builder::Finish(params));
+            g_variant_unref(res);
         }
         catch (const DBus::Exception &excp)
         {
@@ -623,9 +625,10 @@ class OpenVPN3ConfigurationProxy
             glib2::Builder::Add(params, override.key);
             glib2::Builder::Add<GVariant *>(params, glib2::Value::Create(value));
 
-            proxy->Call(proxy_tgt,
-                        "SetOverride",
-                        glib2::Builder::Finish(params));
+            GVariant *res = proxy->Call(proxy_tgt,
+                                        "SetOverride",
+                                        glib2::Builder::Finish(params));
+            g_variant_unref(res);
         }
         catch (const DBus::Exception &excp)
         {
@@ -768,9 +771,10 @@ class OpenVPN3ConfigurationProxy
      */
     void UnsetOverride(const Override &override)
     {
-        proxy->Call(proxy_tgt,
-                    "UnsetOverride",
-                    glib2::Value::Create(override.key));
+        GVariant *res = proxy->Call(proxy_tgt,
+                                    "UnsetOverride",
+                                    glib2::Value::Create(override.key));
+        g_variant_unref(res);
     }
 
 
