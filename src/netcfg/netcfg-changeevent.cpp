@@ -42,6 +42,7 @@ NetCfgChangeEvent::NetCfgChangeEvent(GVariant *params)
         details.insert({key, value});
     };
     glib2::Value::IterateArray(details_dict, parse_details);
+    g_variant_unref(details_dict);
 }
 
 
