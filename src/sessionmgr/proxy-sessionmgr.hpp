@@ -587,6 +587,7 @@ class Session : public DBusRequiresQueueProxy
                 glib2::Value::Extract<std::string>(cd, 0),
                 glib2::Value::Extract<std::string>(cd, 1),
                 glib2::Value::Extract<uint32_t>(cd, 2)};
+            g_variant_unref(cd);
             return ret;
         }
         catch (const DBus::Exception &)
@@ -711,6 +712,7 @@ class Manager
                                           "NewTunnel",
                                           glib2::Value::Create(cfgpath));
                 session_path = glib2::Value::Extract<DBus::Object::Path>(r, 0);
+                g_variant_unref(r);
             }
 
             // Wait for the SessionManagerEvent for our session to arrive
@@ -834,6 +836,7 @@ class Manager
                                       "LookupInterface",
                                       glib2::Value::Create(interface));
             auto session_path = glib2::Value::Extract<DBus::Object::Path>(r, 0);
+            g_variant_unref(r);
             if (session_path.empty())
             {
                 throw TunInterfaceException(fmt::format(
