@@ -640,7 +640,6 @@ class BackendClientObject : public DBus::Object::Base
             // Since the configuration may be set up for single-use
             // only, we must keep this config as long as we're running
             std::string config_name = fetch_configuration();
-            GVariant *ret = glib2::Value::Create(config_name);
 
             try
             {
@@ -656,7 +655,8 @@ class BackendClientObject : public DBus::Object::Base
             }
 
             signal->LogVerb2("Assigned session path: {}", session_path);
-            return ret;
+
+            return glib2::Value::Create(config_name);
         }
         else
         {
