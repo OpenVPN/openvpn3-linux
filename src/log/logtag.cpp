@@ -13,6 +13,8 @@
  */
 
 #include <string>
+#include <fmt/compile.h>
+#include <fmt/format.h>
 #include "logtag.hpp"
 
 
@@ -31,7 +33,7 @@ LogTag::Ptr LogTag::Create(const std::string &sender,
 LogTag::LogTag(std::string sender, std::string interface, bool default_encaps)
     : encaps(default_encaps)
 {
-    tag = std::string("[") + sender + "/" + interface + "]";
+    tag = fmt::format(FMT_COMPILE("[{}/{}]"), sender, interface);
 
     // Create a hash of the tag, used as an index
     std::hash<std::string> hashfunc;
@@ -57,11 +59,10 @@ std::string LogTag::str(bool encaps_override) const
 {
     if (encaps_override)
     {
-        return std::string("{tag:") + std::string(std::to_string(hash))
-               + std::string("}");
+        return fmt::format(FMT_COMPILE("{{tag:{}}}"), hash);
     }
     else
     {
-        return std::string(std::to_string(hash));
+        return fmt::format(FMT_COMPILE("{}"), hash);
     }
 }
