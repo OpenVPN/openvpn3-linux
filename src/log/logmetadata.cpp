@@ -99,9 +99,36 @@ LogMetaDataValue::operator std::string() const
 //  LogMetaData  -  implementation
 //
 
-std::string LogMetaData::GetMetaValue(const std::string l,
-                                      const bool encaps_logtag,
-                                      const std::string postfix) const
+LogMetaData &LogMetaData::LogTagPrefix(bool enabled)
+{
+    if (enabled)
+    {
+        options.Set(Flags::LOGTAG_PREFIX);
+    }
+    else
+    {
+        options.Unset(Flags::LOGTAG_PREFIX);
+    }
+    return *this;
+}
+
+
+LogMetaData &LogMetaData::UpcaseLabel(bool enabled)
+{
+    if (enabled)
+    {
+        options.Set(Flags::LABEL_UPCASE);
+    }
+    else
+    {
+        options.Unset(Flags::LABEL_UPCASE);
+    }
+    return *this;
+}
+
+
+std::string LogMetaData::GetMetaValue(const std::string &l,
+                                      const std::string &postfix) const
 {
     auto it = std::find_if(metadata.begin(),
                            metadata.end(),
@@ -113,18 +140,17 @@ std::string LogMetaData::GetMetaValue(const std::string l,
     {
         return "";
     }
-    return (*it)->GetValue(encaps_logtag) + postfix;
+    return (*it)->GetValue(options.CheckFeature(Flags::LOGTAG_PREFIX)).append(postfix);
 }
 
 
-LogMetaData::Records LogMetaData::GetMetaDataRecords(const bool upcase_label,
-                                                     const bool logtag_encaps) const
+LogMetaData::Records LogMetaData::GetMetaDataRecords() const
 {
     Records ret;
     for (const auto &mdc : metadata)
     {
         std::string label = mdc->label;
-        if (upcase_label)
+        if (options.CheckFeature(Flags::LABEL_UPCASE))
         {
             std::transform(label.begin(),
                            label.end(),
@@ -135,7 +161,7 @@ LogMetaData::Records LogMetaData::GetMetaDataRecords(const bool upcase_label,
                            });
         }
         bool prefix = LogMetaDataValue::Type::LOGMETA_LOGTAG == mdc->type
-                          ? logtag_encaps
+                          ? options.CheckFeature(Flags::LOGTAG_PREFIX)
                           : true;
         ret.push_back(fmt::format(FMT_COMPILE("{}={}"),
                                   label,
@@ -163,12 +189,20 @@ void LogMetaData::clear()
 }
 
 
+LogMetaData::LogMetaData()
+{
+    // Set defaults
+    options.Set(Flags::LOGTAG_PREFIX);
+}
+
+
 LogMetaData::LogMetaData(const LogMetaData &src)
 {
     for (const auto &e : src.metadata)
     {
         metadata.push_back(e);
     }
+    options.Set(src.options.Get());
 }
 
 

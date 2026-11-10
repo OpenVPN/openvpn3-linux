@@ -103,20 +103,25 @@ TEST(LogMetaData, add_get_meta)
     // Note: GetMetaValue() adds a " " postfix by default
     lmd->AddMeta("label1", "value 1");
     EXPECT_STREQ(lmd->GetMetaValue("label1").c_str(), "value 1 ") << " ## postfix not set";
-    EXPECT_STREQ(lmd->GetMetaValue("label1", false, "").c_str(), "value 1") << " ## postfix=''";
-    EXPECT_STREQ(lmd->GetMetaValue("label1", false, "___").c_str(), "value 1___") << " ## postfix='___'";
+
+    lmd->LogTagPrefix(false);
+    EXPECT_STREQ(lmd->GetMetaValue("label1", "").c_str(), "value 1") << " ## postfix=''";
+    EXPECT_STREQ(lmd->GetMetaValue("label1", "___").c_str(), "value 1___") << " ## postfix='___'";
 
     lmd->AddMeta("label2", "value 2", true);
     EXPECT_STREQ(lmd->GetMetaValue("label2").c_str(), "value 2 ");
-    EXPECT_STREQ(lmd->GetMetaValue("label2", false, "___").c_str(), "value 2___");
+    EXPECT_STREQ(lmd->GetMetaValue("label2", "___").c_str(), "value 2___");
 
     LogTag::Ptr tag = LogTag::Create("dummysender", "dummyinterface");
     std::string chk_noencap = tag->str(false) + " ";
     std::string chk_encap = tag->str(true) + " ";
     lmd->AddMeta("tag", tag);
+    lmd->LogTagPrefix(true);
     EXPECT_STREQ(lmd->GetMetaValue("tag").c_str(), chk_encap.c_str());
-    EXPECT_STREQ(lmd->GetMetaValue("tag", false).c_str(), chk_noencap.c_str());
-    EXPECT_STREQ(lmd->GetMetaValue("tag", true).c_str(), chk_encap.c_str());
+    lmd->LogTagPrefix(false);
+    EXPECT_STREQ(lmd->GetMetaValue("tag").c_str(), chk_noencap.c_str());
+    lmd->LogTagPrefix(true);
+    EXPECT_STREQ(lmd->GetMetaValue("tag").c_str(), chk_encap.c_str());
 }
 
 
@@ -137,7 +142,7 @@ TEST(LogMetaData, op_stream_write)
 }
 
 
-TEST(LogMetaData, op_copy)
+TEST(LogMetaData, duplicate)
 {
     // This test might seem superfluous as it is more tests C++ basics
     // but since we use this copy approach in logwriter.hpp, lets ensure
@@ -178,11 +183,11 @@ TEST(LogMetaData, op_copy)
     EXPECT_TRUE(orig->empty());
     EXPECT_FALSE(copy->empty());
 
-    EXPECT_STREQ(copy->GetMetaValue("label_A", false, "").c_str(), "Value A");
-    EXPECT_STREQ(copy->GetMetaValue("label_skip", false, "").c_str(), "Value skip");
-    EXPECT_STREQ(copy->GetMetaValue("label_B", false, "").c_str(), "Value B");
-    EXPECT_STREQ(copy->GetMetaValue("logtag", false, "").c_str(), tag->str(false).c_str());
-    EXPECT_STREQ(copy->GetMetaValue("logtag", true, "").c_str(), tag->str().c_str());
+    EXPECT_STREQ(copy->GetMetaValue("label_A", "").c_str(), "Value A");
+    EXPECT_STREQ(copy->GetMetaValue("label_skip", "").c_str(), "Value skip");
+    EXPECT_STREQ(copy->GetMetaValue("label_B", "").c_str(), "Value B");
+    EXPECT_STREQ(copy->GetMetaValue("logtag", "").c_str(), tag->str().c_str());
+    EXPECT_STREQ(copy->LogTagPrefix(false).GetMetaValue("logtag", "").c_str(), tag->str(false).c_str());
 
     std::string chk = "label_A=Value A, label_B=Value B, logtag=" + tag->str();
     std::stringstream s;
@@ -226,19 +231,24 @@ TEST(LogMetaData, GetMetaDataRecords)
                                  "label_B=Value B",
                                  "logtag=" + tag->str()});
 
-    compare_logmetadata_records(lmd->GetMetaDataRecords(true),
+    lmd->LogTagPrefix(true);
+    lmd->UpcaseLabel(true);
+    compare_logmetadata_records(lmd->GetMetaDataRecords(),
                                 {"LABEL_A=Value A",
                                  "LABEL_SKIP=Value skip",
                                  "LABEL_B=Value B",
                                  "LOGTAG=" + tag->str()});
 
-    compare_logmetadata_records(lmd->GetMetaDataRecords(false, false),
+    lmd->LogTagPrefix(false);
+    lmd->UpcaseLabel(false);
+    compare_logmetadata_records(lmd->GetMetaDataRecords(),
                                 {"label_A=Value A",
                                  "label_skip=Value skip",
                                  "label_B=Value B",
                                  "logtag=" + tag->str(false)});
 
-    compare_logmetadata_records(lmd->GetMetaDataRecords(true, false),
+    lmd->UpcaseLabel(true);
+    compare_logmetadata_records(lmd->GetMetaDataRecords(),
                                 {"LABEL_A=Value A",
                                  "LABEL_SKIP=Value skip",
                                  "LABEL_B=Value B",

@@ -25,6 +25,7 @@
 #include <fmt/ostream.h>
 #include <fmt/ranges.h>
 
+#include "common/feature-flags.hpp"
 #include "logtag.hpp"
 
 
@@ -139,6 +140,12 @@ class LogMetaData
     using Ptr = std::shared_ptr<LogMetaData>;
     using Records = std::vector<std::string>;
 
+    enum class Flags
+    {
+        LOGTAG_PREFIX,
+        LABEL_UPCASE
+    };
+
     /**
      *  Create a new LogMetaData container for LogMetaDataValue objects
      *
@@ -171,6 +178,24 @@ class LogMetaData
     ~LogMetaData() noexcept = default;
 
     /**
+     *  Enables prefixing log lines with the log tag
+     *  wrapped with a {tag:....}
+     *
+     * @param enabled
+     * @return LogMetaData&
+     */
+    LogMetaData &LogTagPrefix(bool enabled);
+
+    /**
+     *  Set upcasing of the label/key of the stored
+     *  metadata variable
+     *
+     * @param enabled
+     * @return LogMetaData&
+     */
+    LogMetaData &UpcaseLabel(bool enabled);
+
+    /**
      *  Adds a new key/value based meta data to the LogMetaData container
      *
      * @tparam T   The type must be either std::string or LogTag
@@ -191,28 +216,22 @@ class LogMetaData
      *   Retrieve the meta data value as a string for a specific meta data
      *   label (key).
      *
-     * @param l             std::string carrying the label/key to look up
-     * @param encaps_logtag If it is a LogTag object, if set to true the value
-     *                      will be encapsulated with '{tag:......}'
+     * @param label         std::string carrying the label/key to look up
      * @param postfix       std::string to be added after the value extraction.
      *                      Defaults to " ".
      *
      * @return Returns a std::string of the meta data value
      */
-    std::string GetMetaValue(const std::string l, const bool encaps_logtag = true, const std::string postfix = " ") const;
+    std::string GetMetaValue(const std::string &label, const std::string &postfix = " ") const;
 
 
     /**
      *  Retrieve all collected meta data values, formatted as "key=value" pairs
      *
-     * @param upcase_label   bool flag to upper case the label/key value
-     * @param logtag_encaps  bool flag to enable encapsulation of LogTag values
-     *                        with '{tag:......'}
      * @return  Returns LogMetaData::Records (std::vector<std::string>) of all
      *          collected meta data values as key/value pairs.
      */
-    Records GetMetaDataRecords(const bool upcase_label = false,
-                               const bool logtag_encaps = true) const;
+    Records GetMetaDataRecords() const;
 
 
     /**
@@ -244,8 +263,10 @@ class LogMetaData
 
   private:
     std::vector<LogMetaDataValue::Ptr> metadata = {};
+    FeatureOptions::Flags<Flags, 2> options;
 
-    LogMetaData() = default;
+    LogMetaData();
+
 
     /**
      *  Private copy constructor

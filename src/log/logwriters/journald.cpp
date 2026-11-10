@@ -137,7 +137,8 @@ void JournaldWriter::Write(const Events::Log &event)
 
     if (metadata)
     {
-        for (const auto &mdr : metadata->GetMetaDataRecords(true, false))
+        metadata->LogTagPrefix(false).UpcaseLabel(true);
+        for (const auto &mdr : metadata->GetMetaDataRecords())
         {
             l[i++] = prepare_journal_iov("O3_", mdr);
         }
