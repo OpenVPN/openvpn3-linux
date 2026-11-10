@@ -13,6 +13,7 @@
  */
 
 #include <iostream>
+#include <source_location>
 #include <string>
 #include <sstream>
 
@@ -203,14 +204,16 @@ TEST(LogMetaData, duplicate)
 }
 
 
-void compare_logmetadata_records(LogMetaData::Records set1, LogMetaData::Records set2)
+void compare_logmetadata_records(LogMetaData::Records set1,
+                                 LogMetaData::Records set2,
+                                 std::source_location srcloc = std::source_location::current())
 {
-    ASSERT_EQ(set1.size(), set2.size()) << "Mismatch in LogMetaData::Record set sizes";
+    ASSERT_EQ(set1.size(), set2.size()) << "Mismatch in LogMetaData::Record set sizes (" << srcloc.function_name() << ", line " << srcloc.line() << ")";
 
     int idx = 0;
     for (const auto &r : set1)
     {
-        EXPECT_STREQ(r.c_str(), set2[idx].c_str());
+        EXPECT_STREQ(r.c_str(), set2[idx].c_str()) << "(" << srcloc.function_name() << ", line " << srcloc.line() << ")";
         ++idx;
     }
 }
