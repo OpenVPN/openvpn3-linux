@@ -240,6 +240,7 @@ common_code = static_library(
         [
             'src/common/cmdargparser.cpp',
             'src/common/configfileparser.cpp',
+            'src/common/feature-flags.hpp',
             'src/common/lookup.cpp',
             'src/common/machineid.cpp',
             'src/common/open-uri.cpp',
