@@ -225,18 +225,17 @@ class ExclusiveOptionError : public CommandArgBaseException
     static std::string generate_error(const std::string &opt,
                                       const std::vector<std::string> &group)
     {
-        // Retrieve a all options in the group this option belongs to,
-        // but filter out the option (opt) itself from the list
-        std::vector<std::string> grp = group;
-        grp.erase(std::remove_if(grp.begin(),
-                                 grp.end(),
-                                 [&opt](const std::string &o)
-                                 {
-                                     return (o == opt);
-                                 }));
-
         if (!opt.empty())
         {
+            // Retrieve a all options in the group this option belongs to,
+            // but filter out the option (opt) itself from the list
+            std::vector<std::string> grp = group;
+            grp.erase(std::remove_if(grp.begin(),
+                                     grp.end(),
+                                     [&opt](const std::string &o)
+                                     {
+                                         return (o == opt);
+                                     }));
             return fmt::format(
                 FMT_COMPILE("Option {:?} cannot be combined with: {}"),
                 opt,
@@ -246,7 +245,7 @@ class ExclusiveOptionError : public CommandArgBaseException
         {
             return fmt::format(
                 FMT_COMPILE("These options cannot be combined: {}"),
-                fmt::join(grp, ", "));
+                fmt::join(group, ", "));
         };
     }
 };
