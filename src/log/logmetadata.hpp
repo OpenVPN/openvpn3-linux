@@ -14,10 +14,16 @@
 
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <memory>
+#include <ostream>
+#include <ranges>
 #include <vector>
-#include <sstream>
+#include <fmt/compile.h>
+#include <fmt/format.h>
+#include <fmt/ostream.h>
+#include <fmt/ranges.h>
 
 #include "logtag.hpp"
 
@@ -78,14 +84,13 @@ struct LogMetaDataValue
      */
     std::string GetValue(const bool logtag_encaps = true) const;
 
+    std::string str() const;
+
+    operator std::string() const;
+
     friend std::ostream &operator<<(std::ostream &os, const LogMetaDataValue::Ptr mdv)
     {
-        if (mdv->skip)
-        {
-            return os;
-        }
-        bool encaps = (mdv->logtag ? mdv->logtag->encaps : true);
-        return os << mdv->label << "=" << mdv->GetValue(encaps);
+        return os << mdv->str();
     }
 
 
@@ -96,6 +101,33 @@ struct LogMetaDataValue
     LogMetaDataValue(const std::string &l, LogTag::Ptr v, bool s);
 };
 
+template <>
+struct fmt::formatter<LogMetaDataValue> : fmt::ostream_formatter
+{
+};
+
+template <>
+struct fmt::formatter<LogMetaDataValue::Ptr>
+{
+    constexpr auto parse(fmt::format_parse_context &ctx)
+    {
+        return ctx.begin();
+    }
+
+    template <typename FormatContext>
+    auto format(const LogMetaDataValue::Ptr &v, FormatContext &ctx) const
+    {
+        if (!v)
+        {
+            return fmt::format_to(ctx.out(), "<null>");
+        }
+        if (v->skip)
+        {
+            return ctx.out();
+        }
+        return fmt::format_to(ctx.out(), "{}", v->str());
+    }
+};
 
 
 /**
@@ -200,23 +232,13 @@ class LogMetaData
      */
     void clear();
 
+    std::string str() const;
+
+    operator std::string() const;
 
     friend std::ostream &operator<<(std::ostream &os, const LogMetaData::Ptr mdc)
     {
-        bool first = true;
-        for (const auto &mdv : mdc->metadata)
-        {
-            if (mdv->skip)
-            {
-                continue;
-            }
-            os << (!first ? ", " : "") << mdv;
-            if (first)
-            {
-                first = false;
-            }
-        }
-        return os;
+        return os << mdc->str();
     }
 
 
@@ -239,4 +261,28 @@ class LogMetaData
      * @param src  Source LogMetaData object to copy elements from
      */
     LogMetaData(const LogMetaData &src);
+};
+
+template <>
+struct fmt::formatter<LogMetaData> : fmt::ostream_formatter
+{
+};
+
+template <>
+struct fmt::formatter<LogMetaData::Ptr> : fmt::formatter<LogMetaData>
+{
+    constexpr auto parse(fmt::format_parse_context &ctx)
+    {
+        return ctx.begin();
+    }
+
+    template <typename FormatContext>
+    auto format(const LogMetaData::Ptr &v, FormatContext &ctx) const
+    {
+        if (!v)
+        {
+            return fmt::format_to(ctx.out(), "<null>");
+        }
+        return fmt::format_to(ctx.out(), "{}", v->str());
+    }
 };

@@ -75,6 +75,24 @@ std::string LogMetaDataValue::GetValue(const bool logtag_encaps) const
     return "";
 }
 
+std::string LogMetaDataValue::str() const
+{
+    if (skip)
+    {
+        return "";
+    }
+
+    return fmt::format(
+        FMT_COMPILE("{}={}"),
+        label,
+        GetValue(logtag ? logtag->encaps : true));
+}
+
+LogMetaDataValue::operator std::string() const
+{
+    return str();
+}
+
 
 
 //
@@ -116,14 +134,12 @@ LogMetaData::Records LogMetaData::GetMetaDataRecords(const bool upcase_label,
                                return std::toupper(c);
                            });
         }
-        if (LogMetaDataValue::Type::LOGMETA_LOGTAG == mdc->type)
-        {
-            ret.push_back(label + "=" + mdc->GetValue(logtag_encaps));
-        }
-        else
-        {
-            ret.push_back(label + "=" + mdc->GetValue());
-        }
+        bool prefix = LogMetaDataValue::Type::LOGMETA_LOGTAG == mdc->type
+                          ? logtag_encaps
+                          : true;
+        ret.push_back(fmt::format(FMT_COMPILE("{}={}"),
+                                  label,
+                                  mdc->GetValue(prefix)));
     }
     return ret;
 }
@@ -153,4 +169,21 @@ LogMetaData::LogMetaData(const LogMetaData &src)
     {
         metadata.push_back(e);
     }
+}
+
+
+std::string LogMetaData::str() const
+{
+    auto visible = metadata
+                   | std::views::filter([](const LogMetaDataValue::Ptr &p)
+                                        {
+                                            return !p || !p->skip;
+                                        });
+    return fmt::to_string(fmt::join(visible, ", "));
+}
+
+
+LogMetaData::operator std::string() const
+{
+    return str();
 }
