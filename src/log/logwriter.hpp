@@ -205,6 +205,10 @@ class LogWriter
                          const std::string &data,
                          bool skip = false)
     {
+        if (!metadata)
+        {
+            metadata = LogMetaData::Create();
+        }
         if (log_meta)
         {
             metadata->AddMeta(label, data, skip);
