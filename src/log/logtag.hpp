@@ -38,7 +38,7 @@ struct LogTag
      */
     [[nodiscard]] static LogTag::Ptr Create(const std::string &sender,
                                             const std::string &interface,
-                                            const bool default_encaps = true);
+                                            bool default_encaps = true);
 
     LogTag(const LogTag &cp);
     ~LogTag() = default;
@@ -58,7 +58,7 @@ struct LogTag
      * @return  Returns a std::string containing the tag this sender and
      *          interface will use
      */
-    std::string str(const bool encaps_override) const;
+    std::string str(bool encaps_override) const;
 
 
     /**
@@ -90,5 +90,5 @@ struct LogTag
     bool encaps = true; /**<  Encapsulate the hash value in "{tag:...}" */
 
   private:
-    LogTag(std::string sender, std::string interface, const bool default_encaps = true);
+    LogTag(std::string sender, std::string interface, bool default_encaps = true);
 };

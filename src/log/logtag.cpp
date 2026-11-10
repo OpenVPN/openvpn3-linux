@@ -22,13 +22,13 @@
 
 LogTag::Ptr LogTag::Create(const std::string &sender,
                            const std::string &interface,
-                           const bool default_encaps)
+                           bool default_encaps)
 {
     return LogTag::Ptr(new LogTag(sender, interface, default_encaps));
 }
 
 
-LogTag::LogTag(std::string sender, std::string interface, const bool default_encaps)
+LogTag::LogTag(std::string sender, std::string interface, bool default_encaps)
     : encaps(default_encaps)
 {
     tag = std::string("[") + sender + "/" + interface + "]";
@@ -53,7 +53,7 @@ std::string LogTag::str() const
 }
 
 
-std::string LogTag::str(const bool encaps_override) const
+std::string LogTag::str(bool encaps_override) const
 {
     if (encaps_override)
     {
