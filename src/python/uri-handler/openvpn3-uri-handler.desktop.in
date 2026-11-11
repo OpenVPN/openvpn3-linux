@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=OpenVPN 3 URI handler
+Comment=Import VPN profiles into OpenVPN 3 Linux via openvpn:// links
+Icon=network-vpn
+Exec=@BINDIR@/openvpn3-uri-handler %u
+MimeType=x-scheme-handler/openvpn;
+Terminal=false
+NoDisplay=true
+Categories=Network;

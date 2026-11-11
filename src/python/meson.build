@@ -18,6 +18,7 @@ configure_file(
 
 subdir('openvpn3')
 subdir('session-watcher')
+subdir('uri-handler')
 
 custom_target('openvpn2',
         input: 'openvpn2',

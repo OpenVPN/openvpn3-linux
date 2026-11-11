@@ -27,6 +27,7 @@ manpage_sources = [
     ['openvpn3-session-start.1.rst', mandir_1],
     ['openvpn3-session-stats.1.rst', mandir_1],
     ['openvpn3-sessions-list.1.rst', mandir_1],
+    ['openvpn3-uri-handler.1.rst', mandir_1],
     ['openvpn3.1.rst', mandir_1],
 
     ['openvpn3-linux.7.rst.in', mandir_7],
