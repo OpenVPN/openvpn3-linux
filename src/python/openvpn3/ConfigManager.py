@@ -297,8 +297,9 @@ class ConfigurationManager(object):
     #                     attempt.
     #  @param persistent  Boolean, should the configuration be saved to disk on
     #                     the system as a persistent configuration profile?
-    #  @param system_tag  String containing a system tag to be assigned during
-    #                     import.  Not used by default.
+    #  @param system_tag  String or a list of strings containing system
+    #                     tags to be assigned during import.  The 'system:'
+    #                     prefix is added automatically.  Not used by default.
     #
     #  @return Returns a Configuration object of the imported configuration
     #
@@ -309,12 +310,16 @@ class ConfigurationManager(object):
                                           single_use, # Single-use config
                                           persistent) # Persistent config?
         if system_tag is not None:
+            if isinstance(system_tag, str):
+                system_tag = [system_tag]
+
             # We do this the hard way, as the Configuration object does
             # not allow system tags to be modified (by design)
             cfg_obj = self.__dbuscon.get_object('net.openvpn.v3.configuration',
                                                 path)
             cfg_intf = dbus.Interface(cfg_obj, 'net.openvpn.v3.configuration')
-            cfg_intf.AddTag('system:' + system_tag)
+            for tag in system_tag:
+                cfg_intf.AddTag('system:' + tag)
 
         return Configuration(self.__dbuscon, path)
 
