@@ -318,8 +318,16 @@ class ConfigurationManager(object):
             cfg_obj = self.__dbuscon.get_object('net.openvpn.v3.configuration',
                                                 path)
             cfg_intf = dbus.Interface(cfg_obj, 'net.openvpn.v3.configuration')
-            for tag in system_tag:
-                cfg_intf.AddTag('system:' + tag)
+            try:
+                for tag in system_tag:
+                    cfg_intf.AddTag('system:' + tag)
+            except dbus.exceptions.DBusException:
+                # Don't leave a profile without its tags behind
+                try:
+                    cfg_intf.Remove()
+                except dbus.exceptions.DBusException:
+                    pass
+                raise
 
         return Configuration(self.__dbuscon, path)
 
