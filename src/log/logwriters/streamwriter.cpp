@@ -13,6 +13,8 @@
  */
 
 #include <string>
+#include <fmt/compile.h>
+#include <fmt/format.h>
 
 #include "common/timestamp.hpp"
 #include "../logwriter.hpp"
@@ -36,7 +38,7 @@ StreamLogWriter::~StreamLogWriter()
 
 std::string StreamLogWriter::GetLogWriterInfo() const
 {
-    return std::string("StreamWriter");
+    return "StreamWriter";
 }
 
 
@@ -45,26 +47,29 @@ void StreamLogWriter::WriteLogLine(LogTag::Ptr logtag,
                                    const std::string &colour_init,
                                    const std::string &colour_reset)
 {
+    std::string tstamp = (timestamp ? GetLocaltime() : "");
+    std::string ltag = (logtag ? logtag->str(true).append(" ") : "");
+
+    std::string metastr;
     if (log_meta && metadata && !metadata->empty())
     {
-        dest << (timestamp ? GetLocaltime() : "") << " "
-             << colour_init;
-
-        if (!metadata->empty() && logtag)
-        {
-            dest << logtag->str(true) << " ";
-        }
-        dest << metadata << colour_reset
-             << std::endl;
+        metastr = fmt::format(
+            FMT_COMPILE("{} {}{}{}{}\n"),
+            tstamp,
+            colour_init,
+            (prepend_prefix ? ltag : ""),
+            metadata,
+            colour_reset);
     }
 
-    dest << (timestamp ? GetLocaltime() : "") << " "
-         << colour_init;
-    if (prepend_prefix && logtag)
-    {
-        dest << logtag->str(true) << " ";
-    }
-    dest << data << colour_reset << std::endl;
+    dest << fmt::format(
+        FMT_COMPILE("{}{} {}{}{}{}\n"),
+        metastr,
+        tstamp,
+        colour_init,
+        ltag,
+        data,
+        colour_reset);
 
     if (metadata)
     {
@@ -92,17 +97,18 @@ std::string ColourStreamWriter::GetLogWriterInfo() const
 void ColourStreamWriter::WriteStatus(const Events::Status &status,
                                      const std::string &prefix_override)
 {
-    std::ostringstream msg;
     Events::Status ev(status);
     ev.SetPrintMode(Events::Status::PrintMode::ALL);
-    msg << prefix_override
-        << (!prefix_override.empty() ? " " : "")
-        << ev;
 
-    LogWriter::Write(msg.str(),
-                     colours->Set(ColourEngine::Colour::BRIGHT_WHITE,
-                                  ColourEngine::Colour::BLUE),
-                     colours->Reset());
+    LogWriter::Write(
+        fmt::format(
+            FMT_COMPILE("{}{}{}"),
+            prefix_override,
+            (!prefix_override.empty() ? " " : ""),
+            ev),
+        colours->Set(ColourEngine::Colour::BRIGHT_WHITE,
+                     ColourEngine::Colour::BLUE),
+        colours->Reset());
 }
 
 
@@ -135,7 +141,7 @@ void ColourStreamWriter::WriteLogLine(LogTag::Ptr logtag,
             LogWriter::WriteLogLine(logtag,
                                     grp,
                                     ctg,
-                                    grpcol + data,
+                                    fmt::format(FMT_COMPILE("{}{}"), grpcol, data),
                                     ctgcol,
                                     colours->Reset());
         }

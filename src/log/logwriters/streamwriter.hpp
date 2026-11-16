@@ -15,8 +15,6 @@
 
 #pragma once
 
-#include <iostream>
-
 #include "log/logwriter.hpp"
 #include "log/colourengine.hpp"
 
