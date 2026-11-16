@@ -20,6 +20,8 @@
 #include <sys/uio.h>
 #include <ctype.h>
 #include <string>
+#include <fmt/compile.h>
+#include <fmt/printf.h>
 
 #define SD_JOURNAL_SUPPRESS_LOCATION
 #include <systemd/sd-journal.h>
@@ -58,7 +60,7 @@ static iovec prepare_journal_iov(const std::string &tag, const std::string &data
         memcpy(data_c + tag.length(), data.c_str(), data.length());
         return iovec{data_c, buflen};
     }
-    throw JournalWriterException("Error allocating memory for '" + tag + data + "'");
+    throw JournalWriterException("Error allocating memory for '{}{}'", tag, data);
 }
 } // namespace
 
@@ -77,7 +79,7 @@ const char *JournalWriterException::what() const noexcept
 
 
 JournaldWriter::JournaldWriter(const std::string &logsndr)
-    : LogWriter(), log_sender("O3_LOG_SENDER=" + logsndr)
+    : LogWriter(), log_sender(fmt::format(FMT_COMPILE("O3_LOG_SENDER={}"), logsndr))
 {
 }
 
@@ -126,8 +128,8 @@ void JournaldWriter::Write(const Events::Log &event)
                                                          meta_size));
     if (!l)
     {
-        throw JournalWriterException("Failed to allocate data for log event: "
-                                     + event.str(true));
+        throw JournalWriterException("Failed to allocate data for log event: {}",
+                                     event.str(true));
     }
 
     // Add the fixed O3_LOG_SENDER data, to more easily identify
@@ -161,7 +163,7 @@ void JournaldWriter::Write(const Events::Log &event)
     std::string msg;
     if (prepend_prefix && logtag)
     {
-        msg += logtag->str(true) + " ";
+        msg.append(logtag->str(true)).append(" ");
     }
     msg += event.GetMessage();
     l[i++] = prepare_journal_iov("MESSAGE=", msg);
@@ -171,7 +173,7 @@ void JournaldWriter::Write(const Events::Log &event)
     int r = sd_journal_sendv(l, i);
     if (0 != r)
     {
-        std::cout << "ERROR: " << strerror(errno) << std::endl;
+        fmt::print(stderr, FMT_COMPILE("ERROR: {}\n"), strerror(errno));
     }
 
     // struct iovec is a C interface; need to clean up manually

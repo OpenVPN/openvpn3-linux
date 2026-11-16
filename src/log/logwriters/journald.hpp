@@ -23,6 +23,14 @@ class JournalWriterException : public std::exception
 {
   public:
     JournalWriterException(const std::string &err) noexcept;
+
+    template <typename... Args>
+        requires(sizeof...(Args) >= 1)
+    JournalWriterException(fmt::format_string<Args...> fmtstr, Args &&...args)
+        : error(fmt::format(fmtstr, std::forward<Args>(args)...))
+    {
+    }
+
     ~JournalWriterException() noexcept = default;
 
     const char *what() const noexcept;
