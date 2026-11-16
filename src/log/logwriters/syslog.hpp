@@ -16,6 +16,8 @@
 
 #include <syslog.h>
 #include <string.h>
+#include <fmt/compile.h>
+#include <fmt/format.h>
 
 #include "log/logwriter.hpp"
 #include "log/log-helpers.hpp"
@@ -116,7 +118,9 @@ class SyslogWriter : public LogWriter
                 return m.facility;
             }
         }
-        throw SyslogException("Invalid syslog facility value: " + facility);
+        throw SyslogException(fmt::format(
+            FMT_COMPILE("Invalid syslog facility value: {}"),
+            facility));
     }
 
 

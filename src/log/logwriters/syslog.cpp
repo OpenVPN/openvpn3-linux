@@ -12,8 +12,6 @@
  * @brief  Implementation of SyslogWriter
  */
 
-#include <iostream>
-#include <sstream>
 #include <string>
 
 #include "../logwriter.hpp"
@@ -60,21 +58,18 @@ void SyslogWriter::WriteLogLine(LogTag::Ptr logtag,
     // care of that.  We also do not do anything about
     // colours, as that can mess up the log files.
 
-    std::ostringstream logtag_str;
+    std::string logtag_str;
     if (logtag)
     {
-        logtag_str << logtag->str(true) << " ";
+        logtag_str.append(logtag->str(true)).append(" ");
     }
 
     if (log_meta && metadata && !metadata->empty())
     {
-        std::ostringstream meta_str;
-        meta_str << metadata;
-
-        syslog(LOG_INFO, "%s%s", logtag_str.str().c_str(), meta_str.str().c_str());
+        syslog(LOG_INFO, "%s%s", logtag_str.c_str(), metadata->str().c_str());
     }
 
-    syslog(LOG_INFO, "%s%s", logtag_str.str().c_str(), data.c_str());
+    syslog(LOG_INFO, "%s%s", logtag_str.c_str(), data.c_str());
     if (metadata)
     {
         metadata->clear();
@@ -93,26 +88,23 @@ void SyslogWriter::WriteLogLine(LogTag::Ptr logtag,
     // we have access to LogGroup and LogCategory, so we
     // include that information.
 
-    std::ostringstream logtag_str;
+    std::string logtag_str;
     if (logtag)
     {
-        logtag_str << logtag->str(true) << " ";
+        logtag_str.append(logtag->str(true)).append(" ");
     }
 
     if (log_meta && metadata && !metadata->empty())
     {
-        std::ostringstream meta_str;
-        meta_str << metadata;
-
         syslog(logcatg2syslog(ctg),
                "%s%s",
-               logtag_str.str().c_str(),
-               meta_str.str().c_str());
+               logtag_str.c_str(),
+               metadata->str().c_str());
     }
 
     syslog(logcatg2syslog(ctg),
            "%s%s%s",
-           logtag_str.str().c_str(),
+           logtag_str.c_str(),
            LogPrefix(grp, ctg).c_str(),
            data.c_str());
 
