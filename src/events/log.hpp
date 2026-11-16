@@ -141,6 +141,14 @@ struct Log
 
 
     /**
+     *  Similar to GetMessage(), but each message line
+     *  is a single std::string element in a std::vector.
+     *
+     * @return std::vector<std::string>
+     */
+    std::vector<std::string> GetMessageLines() const;
+
+    /**
      *  Attach a session token to the log event
      *
      *  This changes the log output to include the session token.

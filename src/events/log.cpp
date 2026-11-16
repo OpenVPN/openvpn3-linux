@@ -141,6 +141,17 @@ std::string Log::GetMessage() const
 }
 
 
+std::vector<std::string> Log::GetMessageLines() const
+{
+    std::vector<std::string> ret;
+    for (auto &&line : filter_ctrl_chars(message_, !keep_nl_) | std::views::split('\n'))
+    {
+        ret.emplace_back(line.begin(), line.end());
+    }
+    return ret;
+}
+
+
 void Log::SetDBusSender(DBus::Signals::Target::Ptr sndr)
 {
     if (!sender)
