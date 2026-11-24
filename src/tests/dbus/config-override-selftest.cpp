@@ -13,8 +13,11 @@
  *         overrides available
  */
 
+#include <algorithm>
 #include <exception>
-#include <iostream>
+#include <functional>
+#include <stdexcept>
+#include <string>
 #include <vector>
 #include <fmt/compile.h>
 #include <fmt/format.h>
@@ -123,12 +126,12 @@ int main(int argc, char **argv)
         return 77;
     }
 
-    std::stringstream profile;
-    profile << "dev tun" << std::endl
-            << "remote localhost" << std::endl
-            << "client" << std::endl;
+    std::string profile = fmt::format(FMT_COMPILE("{}\n{}\n{}\n"),
+                                      "dev tun",
+                                      "remote localhost",
+                                      "client");
     DBus::Object::Path cfgpath = cfgmgr->Import("selftest:overrides",
-                                                profile.str(),
+                                                profile,
                                                 false,
                                                 false);
 
