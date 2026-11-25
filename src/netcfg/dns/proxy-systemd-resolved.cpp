@@ -585,7 +585,7 @@ void Link::BackgroundCall(DBus::Proxy::TargetPreset::Ptr &target,
                         }
 
                         sd_resolved_debug("[LAMBDA] Performing proxy call: object_path={}, method={}.{}, params='{}'",
-                                          bgdata->path,
+                                          bgdata->object_path,
                                           bgdata->interface,
                                           bgdata->method,
                                           glib2::Utils::DumpToString(bgdata->params));
@@ -604,7 +604,7 @@ void Link::BackgroundCall(DBus::Proxy::TargetPreset::Ptr &target,
                         std::string err = excp.what();
                         error_messages.push_back(err);
                         sd_resolved_debug("[LAMBDA]  proxy call exception, object_path={}: {}",
-                                          bgdata->path,
+                                          bgdata->object_path,
                                           err);
                         if ((err.find("Timeout was reached") != std::string::npos) || attempts < 1)
                         {
