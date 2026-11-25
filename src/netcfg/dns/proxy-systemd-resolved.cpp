@@ -57,10 +57,6 @@ namespace {
  */
 
 template <typename... T>
-using vargs =
-    fmt::detail::format_arg_store<fmt::context, sizeof...(T), fmt::detail::count_named_args<T...>(), fmt::detail::make_descriptor<fmt::context, T...>()>;
-
-template <typename... T>
 void sd_resolved_bg_log(fmt::format_string<T...> fmt, T &&...args)
 {
     std::string msg = fmt::format(fmt, std::forward<T>(args)...);
