@@ -15,8 +15,6 @@
 
 #pragma once
 
-#include <syslog.h>
-
 #include <memory>
 #include <string>
 #include <vector>
@@ -272,7 +270,7 @@ class LogWriter
                               const std::string &colour_reset = "")
     {
         WriteLogLine(logtag,
-                     LogPrefix(grp, ctg) + data,
+                     LogPrefix(grp, ctg).append(data),
                      colour_init,
                      colour_reset);
     }
