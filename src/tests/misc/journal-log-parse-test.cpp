@@ -14,67 +14,74 @@
  */
 
 #include "build-config.h"
-#include <iostream>
+
+#include <map>
+#include <string>
+#include <vector>
+#include <fmt/compile.h>
+#include <fmt/printf.h>
+
 #include "log/journal-log-parse.hpp"
 
 using namespace Log::Journald;
 
+
+/**
+ *  libfmt / fmt::format support, wrapping
+ *  Json::Value::operator<<()
+ */
+template <>
+struct fmt::formatter<Json::Value> : fmt::ostream_formatter
+{
+};
+
+
 int main(int argc, char **argv)
 {
-    Parse jrn;
-
-    if ((argc - 1) % 2 != 0)
+    std::vector<std::string> args(argv + 1, argv + argc);
+    const bool json_format = !args.empty() && args.front() == "--json";
+    if (json_format)
     {
-        std::cerr << "Usage: " << argv[0]
-                  << " <filter_mode> <filter_value> [<filter_mode> <filter_value>...]"
-                  << std::endl;
-        std::cerr << std::endl
-                  << "filter_mode = timestamp, logtag, session-token, path, sender, interface"
-                  << std::endl
-                  << std::endl;
+        args.erase(args.begin());
+    }
+
+    if (args.size() % 2 != 0)
+    {
+        fmt::print(stderr,
+                   FMT_COMPILE("Usage: {} [--json] <filter_mode> <filter_value> [<filter_mode> <filter_value> ...]\n\n"
+                               "filter_mode = timestamp, logtag, session-token, path, sender, interface\n\n"),
+                   argv[0]);
         return 1;
     }
 
-    for (int i = 1; i < argc;)
-    {
-        std::string mode(argv[i]);
-        std::string value(argv[i + 1]);
-        i += 2;
+    const std::map<std::string, Parse::FilterType> filter_modes = {
+        {"timestamp", Parse::FilterType::TIMESTAMP},
+        {"logtag", Parse::FilterType::LOGTAG},
+        {"session-token", Parse::FilterType::SESSION_TOKEN},
+        {"path", Parse::FilterType::OBJECT_PATH},
+        {"sender", Parse::FilterType::SENDER},
+        {"interface", Parse::FilterType::INTERFACE}};
 
-        Parse::FilterType ft = {};
-        if ("timestamp" == mode)
+    Parse journal_parser;
+    for (size_t i = 0; i < args.size(); i += 2)
+    {
+        const auto mode = filter_modes.find(args[i]);
+        if (mode == filter_modes.end())
         {
-            ft = Parse::FilterType::TIMESTAMP;
-        }
-        else if ("logtag" == mode)
-        {
-            ft = Parse::FilterType::LOGTAG;
-        }
-        else if ("session-token" == mode)
-        {
-            ft = Parse::FilterType::SESSION_TOKEN;
-        }
-        else if ("path" == mode)
-        {
-            ft = Parse::FilterType::OBJECT_PATH;
-        }
-        else if ("sender" == mode)
-        {
-            ft = Parse::FilterType::SENDER;
-        }
-        else if ("interface" == mode)
-        {
-            ft = Parse::FilterType::INTERFACE;
-        }
-        else
-        {
-            std::cout << "** ERROR **   Unknown filter mode: " << mode << std::endl;
+            fmt::print(stderr, FMT_COMPILE("** ERROR **   Unknown filter mode: {}\n"), args[i]);
             return 2;
         }
-        jrn.AddFilter(ft, value);
+        journal_parser.AddFilter(mode->second, args[i + 1]);
     }
 
-    LogEntries l = jrn.Retrieve();
-    // std::cout << l;
-    std::cout << l.GetJSON() << std::endl;
+    LogEntries l = journal_parser.Retrieve();
+    if (json_format)
+    {
+        fmt::print(FMT_COMPILE("{}\n"), l.GetJSON());
+    }
+    else
+    {
+        fmt::print(FMT_COMPILE("{}\n"), l);
+    }
+    return 0;
 }

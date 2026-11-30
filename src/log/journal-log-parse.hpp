@@ -45,8 +45,17 @@ struct LogEntry
      *
      * @return const Json::Value
      */
-    const Json::Value GetJSON() const;
+    Json::Value GetJSON() const;
 
+    /**
+     *  Retrieve a human readable string representation of
+     *  of the LogEntry content
+     *
+     * @return std::string
+     */
+    std::string str() const;
+
+    operator std::string() const;
 
     /**
      *  stream operator to extract the log entry as a formatted string
@@ -57,16 +66,7 @@ struct LogEntry
      */
     friend std::ostream &operator<<(std::ostream &os, const LogEntry &entr)
     {
-        if (entr.logtag.empty())
-        {
-            return os << entr.timestamp << "  " << entr.event.str(15);
-        }
-        else
-        {
-            return os << entr.timestamp
-                      << "  {tag:" << entr.logtag << "} "
-                      << entr.event.str(15);
-        }
+        return os << entr.str();
     }
 
 
@@ -103,7 +103,7 @@ struct LogEntry
      * @param logmsg  std::string containing the log message
      * @return std::string The cleaned up log message without log tag
      */
-    const std::string strip_logtag(const std::string &logtag, std::string &logmsg);
+    std::string strip_logtag(const std::string &logtag, std::string &logmsg);
 
     /**
      *  Extract the epoch (in microseconds) of the log event
@@ -120,7 +120,7 @@ struct LogEntry
      * @param tstmp  uint64_t value of the microsecond epoch
      * @return const std::string
      */
-    const std::string timestamp_to_str(uint64_t tstmp) const;
+    std::string timestamp_to_str(uint64_t tstmp) const;
 };
 
 
@@ -141,8 +141,11 @@ class LogEntries : public std::vector<LogEntry>
      *
      * @return const Json::Value
      */
-    const Json::Value GetJSON() const;
+    Json::Value GetJSON() const;
 
+    std::string str() const;
+
+    operator std::string() const;
 
     /**
      *  stream operator to retrieve all log entries as formatted strings
@@ -153,11 +156,7 @@ class LogEntries : public std::vector<LogEntry>
      */
     friend std::ostream &operator<<(std::ostream &os, const LogEntries &entr)
     {
-        for (const auto &e : entr)
-        {
-            os << e << std::endl;
-        }
-        return os;
+        return os << entr.str();
     }
 };
 
@@ -252,5 +251,26 @@ class Parse
 
 } // namespace Journald
 } // namespace Log
+
+
+/**
+ *  libfmt / fmt::format support, wrapping
+ *  LogEntry::operator<<()
+ */
+template <>
+struct fmt::formatter<Log::Journald::LogEntry> : fmt::ostream_formatter
+{
+};
+
+
+/**
+ *  libfmt / fmt::format support, wrapping
+ *  LogEntries::operator<<()
+ */
+template <>
+struct fmt::formatter<Log::Journald::LogEntries> : fmt::ostream_formatter
+{
+};
+
 
 #endif // HAVE_SYSTEMD

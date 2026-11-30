@@ -18,9 +18,11 @@
 #ifdef HAVE_SYSTEMD
 
 #include <algorithm>
-#include <iostream>
 #include <vector>
 #include <ctime>
+#include <fmt/compile.h>
+#include <fmt/format.h>
+#include <fmt/ranges.h>
 
 #include "journal-log-parse.hpp"
 #include "log-helpers.hpp"
@@ -52,11 +54,12 @@ LogEntry::LogEntry(sd_journal *journal)
     event = Events::ParseLog(extract_journal_field(journal, "O3_LOG_GROUP"),
                              extract_journal_field(journal, "O3_LOG_CATEGORY"),
                              extract_journal_field(journal, "O3_SESSION_TOKEN"),
-                             strip_logtag(logtag, msg)).KeepNL();
+                             strip_logtag(logtag, msg))
+                .KeepNL();
 }
 
 
-const Json::Value LogEntry::GetJSON() const
+Json::Value LogEntry::GetJSON() const
 {
     Json::Value ret;
     ret["TIMESTAMP"] = Json::Value::UInt64(realtime);
@@ -116,17 +119,45 @@ const Json::Value LogEntry::GetJSON() const
             logev["SESSION_TOKEN"] = event.session_token;
         }
 
-        std::stringstream msg;
-        std::string line;
-        msg << event.GetMessage();
-        while (std::getline(msg, line, '\n'))
+        Json::ArrayIndex idx = 0;
+        Json::Value msgs{Json::arrayValue};
+        std::vector<std::string> msglines = event.GetMessageLines();
+        msgs.resize(msglines.size());
+        for (const auto &line : msglines)
         {
-            logev["LOG_MESSAGE"].append(line);
+            msgs[idx++] = line;
         }
+        logev["LOG_MESSAGE"] = msgs;
+
         ret["LOG_EVENT"] = logev;
     }
     return ret;
 }
+
+
+std::string LogEntry::str() const
+{
+    if (logtag.empty())
+    {
+        // No LogTag value provided
+        return fmt::format(
+            FMT_COMPILE("{}  {}"),
+            timestamp,
+            event.str(true));
+    }
+    return fmt::format(
+        FMT_COMPILE("{}  {{tag:{}}} {}"),
+        timestamp,
+        logtag,
+        event.str(true));
+}
+
+
+LogEntry::operator std::string() const
+{
+    return str();
+}
+
 
 
 std::string LogEntry::extract_journal_field(sd_journal *journal, const std::string &field) const
@@ -145,7 +176,7 @@ std::string LogEntry::extract_journal_field(sd_journal *journal, const std::stri
 }
 
 
-const std::string LogEntry::strip_logtag(const std::string &logtag, std::string &logmsg)
+std::string LogEntry::strip_logtag(const std::string &logtag, std::string &logmsg)
 {
     if (logtag.empty())
     {
@@ -173,7 +204,7 @@ uint64_t LogEntry::extract_journal_tstamp(sd_journal *journal) const
 }
 
 
-const std::string LogEntry::timestamp_to_str(uint64_t tstmp) const
+std::string LogEntry::timestamp_to_str(uint64_t tstmp) const
 {
     // The timestamp granularity in the journal is microseconds.
     // We don't need that kind of granularity and it is easier to
@@ -190,20 +221,42 @@ const std::string LogEntry::timestamp_to_str(uint64_t tstmp) const
 //  Log::Journald::LogEntries
 //
 
-const Json::Value LogEntries::GetJSON() const
+Json::Value LogEntries::GetJSON() const
 {
-    if (size() < 1)
+    if (size() == 0)
     {
         return Json::Value(Json::arrayValue);
     }
 
-    Json::Value ret;
+    Json::Value ret{Json::arrayValue};
+    ret.resize(size());
+    Json::ArrayIndex idx = 0;
     for (const auto &ev : *this)
     {
-        ret.append(ev.GetJSON());
+        ret[idx++] = ev.GetJSON();
     }
     return ret;
 }
+
+
+std::string LogEntries::str() const
+{
+    if (size() == 0)
+    {
+        return "";
+    }
+
+    return fmt::format(
+        FMT_COMPILE("{}"),
+        fmt::join(*this, "\n"));
+}
+
+
+LogEntries::operator std::string() const
+{
+    return str();
+}
+
 
 
 //
@@ -274,7 +327,7 @@ Parse::FilterException::FilterException(const FilterType ft, const std::string &
         break;
     }
 
-    errmsg = "Error setting " + filter + " filter to '" + match + "'";
+    errmsg = fmt::format(FMT_COMPILE("Error setting {} filter to '{}'"), filter, match);
 }
 
 
@@ -301,8 +354,7 @@ Parse::~Parse() noexcept
 
 void Parse::AddFilter(const FilterType ft, const std::string &fval) const
 {
-    std::stringstream match;
-    int r = 0;
+    std::string match;
     switch (ft)
     {
     case FilterType::TIMESTAMP:
@@ -315,25 +367,42 @@ void Parse::AddFilter(const FilterType ft, const std::string &fval) const
 
                 if ("yesterday" == fval)
                 {
-                    // Shift the offset back 24 hours in seconds
-                    ts -= 24 * 60 * 60;
+                    // mktime() normalises the day-of-month underflow
+                    t.tm_mday -= 1;
                 }
                 t.tm_hour = 0;
                 t.tm_min = 0;
                 t.tm_sec = 0;
+                // The isdst flag still describes "now"; let mktime() redetermine it
+                // for the adjusted date, which may be on the other side of a DST change
+                t.tm_isdst = -1;
             }
             else
             {
-                // Clear the std::tm object, but preserve
-                // the isdst and gmtoff details
-                int gmtoff = t.tm_gmtoff;
-                int isdst = t.tm_isdst;
-                memset(&t, 0, sizeof(t));
-                t.tm_gmtoff = gmtoff;
-                t.tm_isdst = isdst;
-
-                match << fval;
-                match >> std::get_time(&t, "%Y-%m-%d %H:%M:%S");
+                // Accept date with optional time parts, separated by a space or 'T'
+                const char *formats[] = {"%Y-%m-%d %H:%M:%S",
+                                                "%Y-%m-%d %H:%M",
+                                                "%Y-%m-%d %H",
+                                                "%Y-%m-%dT%H:%M:%S",
+                                                "%Y-%m-%dT%H:%M",
+                                                "%Y-%m-%dT%H",
+                                                "%Y-%m-%d"};
+                bool parsed = false;
+                for (const char *fmt : formats)
+                {
+                    t = {};
+                    const char *end = ::strptime(fval.c_str(), fmt, &t);
+                    if (end && *end == '\0')
+                    {
+                        parsed = true;
+                        break;
+                    }
+                }
+                if (!parsed)
+                {
+                    throw FilterException(ft, fval);
+                }
+                t.tm_isdst = -1; // Let mktime() determine DST for the parsed time
             }
 
             // The journald granularity is microseconds, not seconds
@@ -342,8 +411,8 @@ void Parse::AddFilter(const FilterType ft, const std::string &fval) const
             {
                 throw FilterException("Date/timestamp value could not be computed");
             }
-            uint64_t seek_point =  mkt * 1000000;
-            r = sd_journal_seek_realtime_usec(journal, seek_point);
+            uint64_t seek_point = mkt * 1000000;
+            int r = sd_journal_seek_realtime_usec(journal, seek_point);
             if (r < 0)
             {
                 throw FilterException(ft, fval);
@@ -359,32 +428,32 @@ void Parse::AddFilter(const FilterType ft, const std::string &fval) const
         return;
 
     case FilterType::LOGTAG:
-        match << "O3_LOGTAG=" << fval;
+        match = fmt::format(FMT_COMPILE("O3_LOGTAG={}"), fval);
         break;
 
     case FilterType::SESSION_TOKEN:
-        match << "O3_SESSION_TOKEN=" << fval;
+        match = fmt::format(FMT_COMPILE("O3_SESSION_TOKEN={}"), fval);
         break;
 
     case FilterType::OBJECT_PATH:
-        match << "O3_OBJECT_PATH=" << fval;
+        match = fmt::format(FMT_COMPILE("O3_OBJECT_PATH={}"), fval);
         break;
 
     case FilterType::SENDER:
-        match << "O3_SENDER=" << fval;
+        match = fmt::format(FMT_COMPILE("O3_SENDER={}"), fval);
         break;
 
     case FilterType::INTERFACE:
-        match << "O3_INTERFACE=" << fval;
+        match = fmt::format(FMT_COMPILE("O3_INTERFACE={}"), fval);
         break;
     case FilterType::SENDER_PID:
-        match << "O3_SENDER_PID=" << fval;
+        match = fmt::format(FMT_COMPILE("O3_SENDER_PID={}"), fval);
         break;
 
     default:
         throw FilterException("Unexpected filter type");
     }
-    sd_journal_add_match(journal, match.str().c_str(), 0);
+    sd_journal_add_match(journal, match.c_str(), 0);
     sd_journal_add_conjunction(journal);
 }
 
