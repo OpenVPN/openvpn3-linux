@@ -523,8 +523,9 @@ class SessionManager(object):
         self.__dbuscon = dbuscon
 
         # Retrieve the main sessoin manager object
-        self.__manager_object = dbuscon.get_object('net.openvpn.v3.sessions',
-                                                   '/net/openvpn/v3/sessions')
+        self.__manager_object = dbuscon.get_object(bus_name='net.openvpn.v3.sessions',
+                                                   object_path='/net/openvpn/v3/sessions',
+                                                   follow_name_owner_changes=True)
 
         # Retrieve access to the session interface in the object
         self.__manager_intf = dbus.Interface(self.__manager_object,
