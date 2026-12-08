@@ -12,9 +12,10 @@
  * @brief  Simple test of the LogPrefix() function
  */
 
-#include <iostream>
+#include <fmt/compile.h>
+#include <fmt/printf.h>
 
-#include "config.h"
+#include "build-config.h"
 #include "log/log-helpers.hpp"
 
 
@@ -24,16 +25,17 @@ int main(int argc, char **argv)
     {
         for (int catg = 0; catg <= 9; catg++)
         {
-            std::cout << "[" << group << ", " << catg << "] ";
             try
             {
-                std::cout << LogPrefix((LogGroup)group, (LogCategory(catg)));
+                fmt::print(FMT_COMPILE("[{:2}, {:2}] {}\n"),
+                           group,
+                           catg,
+                           LogPrefix((LogGroup)group, (LogCategory(catg))));
             }
             catch (LogException &e)
             {
-                std::cout << "Failed: " << e.what();
+                fmt::print(stderr, FMT_COMPILE("Failed: {}\n"), e.what());
             }
-            std::cout << std::endl;
         }
     }
     return 0;

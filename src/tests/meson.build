@@ -324,6 +324,22 @@ executable('log-listener',
     include_directories: [include_dirs, '../..'],
 )
 
+
+executable('log-prefix-selftest',
+    [
+        'misc/log-prefix-selftest.cpp',
+    ],
+    build_by_default: build_test_programs,
+    link_with: [
+        common_code,
+    ],
+    dependencies: [
+        base_dependencies,
+    ],
+    include_directories: [include_dirs, '../..'],
+)
+
+
 executable('logwriter-tests',
     [
         'misc/logwriter-tests.cpp',
