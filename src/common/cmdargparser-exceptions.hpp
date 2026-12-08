@@ -40,6 +40,15 @@ class CommandArgBaseException : public std::exception
     {
     }
 
+
+    template <typename... Args>
+        requires(sizeof...(Args) >= 1)
+    CommandArgBaseException(fmt::format_string<Args...> fmtstr, Args &&...args)
+        : message(fmt::format(fmtstr, std::forward<Args>(args)...))
+    {
+    }
+
+
     virtual ~CommandArgBaseException() = default;
 
 
@@ -109,6 +118,17 @@ class CommandException : public CommandArgBaseException
     }
 
 
+    template <typename... Args>
+        requires(sizeof...(Args) >= 1)
+    CommandException(const std::string &command,
+                     fmt::format_string<Args...> fmtstr,
+                     Args &&...args)
+        : CommandArgBaseException(fmt::format(fmtstr, std::forward<Args>(args)...)),
+          command(command)
+    {
+    }
+
+
     /**
      *  Retrieves the command name where this issue occurred.  This is always
      *  available in this type of exceptions.
@@ -154,7 +174,7 @@ class OptionException : public CommandArgBaseException
      * @param msg     std::string containing the message to present to the user
      */
     OptionException(const std::string &option, const std::string &msg) noexcept
-        : CommandArgBaseException(fmt::format(FMT_COMPILE("--{}: {}"), option, msg)),
+        : CommandArgBaseException("--{}: {}", option, msg),
           option(option)
     {
     }
@@ -187,7 +207,7 @@ class OptionNotFound : public CommandArgBaseException
     }
 
     OptionNotFound(const std::string &key) noexcept
-        : CommandArgBaseException(fmt::format(FMT_COMPILE("Option {:?} was not found"), key))
+        : CommandArgBaseException("Option {:?} was not found", key)
     {
     }
 };
@@ -196,7 +216,7 @@ class OptionNotPresent : public CommandArgBaseException
 {
   public:
     OptionNotPresent(const std::string &key) noexcept
-        : CommandArgBaseException(fmt::format(FMT_COMPILE("Option {:?} value is not present"), key))
+        : CommandArgBaseException("Option {:?} value is not present", key)
     {
     }
 };
