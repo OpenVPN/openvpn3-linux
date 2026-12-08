@@ -11,9 +11,11 @@
 #pragma once
 
 #include <cstdint>
-#include <sstream>
 #include <string>
 #include <array>
+#include <fmt/compile.h>
+#include <fmt/format.h>
+#include <fmt/ostream.h>
 #include <gdbuspp/glib2/utils.hpp>
 
 
@@ -88,6 +90,11 @@ inline LogGroup glib2::Value::Extract<LogGroup>(GVariant *v, int elm) noexcept
     return static_cast<LogGroup>(glib2::Value::Extract<uint32_t>(v, elm));
 }
 
+template <>
+struct fmt::formatter<LogGroup> : fmt::ostream_formatter
+{
+};
+
 
 enum class LogCategory : uint8_t
 {
@@ -121,6 +128,11 @@ inline LogCategory glib2::Value::Extract<LogCategory>(GVariant *v, int elm) noex
     return static_cast<LogCategory>(glib2::Value::Extract<uint32_t>(v, elm));
 }
 
+template <>
+struct fmt::formatter<LogCategory> : fmt::ostream_formatter
+{
+};
+
 
 const std::array<const std::string, 9> LogCategory_str = {
     {
@@ -144,39 +156,23 @@ inline std::string LogPrefix(LogGroup group, LogCategory catg)
         return std::string();
     }
 
-    std::stringstream grp_str;
-    if ((uint8_t)group >= LogGroupCount)
-    {
-        grp_str << "[group:" << std::to_string((uint8_t)group) << "]";
-    }
-    else
-    {
-        grp_str << LogGroup_str[(uint8_t)group];
-    }
-
-    std::stringstream catg_str;
-    if ((uint8_t)catg > 8)
-    {
-        catg_str << "[category:" << std::to_string((uint8_t)catg) << "]";
-    }
-    else
-    {
-        catg_str << LogCategory_str[(uint8_t)catg];
-    }
-
-    std::stringstream ret;
+    std::string ret;
     if (LogGroup::UNDEFINED != group)
     {
-        ret << grp_str.str();
+        auto grp = static_cast<uint8_t>(group);
+        ret.append((grp >= LogGroupCount ? fmt::format(FMT_COMPILE("[group:{}]"), grp) : LogGroup_str[grp]));
     }
+
     if (LogCategory::UNDEFINED != catg)
     {
         if (LogGroup::UNDEFINED != group)
         {
-            ret << " ";
+            // Add a space between LogGroup and LogCategory strings
+            ret.append(" ");
         }
-        ret << catg_str.str();
+        auto ctg = static_cast<uint8_t>(catg);
+        ret.append((ctg > 8 ? fmt::format(FMT_COMPILE("[category:{}]"), ctg) : LogCategory_str[ctg]));
     }
-    ret << ": ";
-    return ret.str();
+
+    return ret.append(": ");
 }
