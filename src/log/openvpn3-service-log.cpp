@@ -6,11 +6,11 @@
 //  Copyright (C) 2017-  David Sommerseth <davids@openvpn.net>
 //
 
+#include <exception>
 #include <fstream>
 #include <iostream>
-#include <iomanip>
-#include <sstream>
-#include <exception>
+#include <fmt/compile.h>
+#include <fmt/printf.h>
 #include <gdbuspp/connection.hpp>
 
 #include "build-config.h"
@@ -50,15 +50,15 @@ static int logger_service(ParsedArgs::Ptr args)
         catch (const ConfigFileException &)
         {
             throw CommandException("openvpn3-service-log",
-                                   "Failed parsing configuration file: "
-                                       + cfgfile->GetFilename());
+                                   "Failed parsing configuration file: {}",
+                                   cfgfile->GetFilename());
         }
         catch (const ExclusiveOptionError &err)
         {
-            std::stringstream e;
-            e << "Error parsing configuration file (" << cfgfile->GetFilename()
-              << "): " << err.what();
-            throw CommandException("openvpn3-service-log", e.str());
+            throw CommandException("openvpn3-service-log",
+                                   "Error parsing configuration file ({}): {}",
+                                   cfgfile->GetFilename(),
+                                   err.what());
         }
         args->ImportConfigFile(cfgfile);
     }
@@ -200,16 +200,17 @@ static int logger_service(ParsedArgs::Ptr args)
                          .KeepNL());
         logwr->Write(Events::Log(LogGroup::LOGGER,
                                  LogCategory::INFO,
-                                 "Log method: " + logwr->GetLogWriterInfo()));
+                                 "Log method: {}", logwr->GetLogWriterInfo()));
         if (do_console_info)
         {
-            std::cout << get_program_version(args->GetArgv0()) << std::endl;
-            std::cout << "Log method: " << logwr->GetLogWriterInfo() << std::endl;
+            fmt::print(FMT_COMPILE("{}\nLog method: {}\n"),
+                       get_program_version(args->GetArgv0()),
+                       logwr->GetLogWriterInfo());
         }
 
         if (idle_wait_min > 0)
         {
-            logwr->Write(Events::Log(LogGroup::LOGGER, LogCategory::INFO, "Idle exit set to " + std::to_string(idle_wait_min) + " minutes"));
+            logwr->Write(Events::Log(LogGroup::LOGGER, LogCategory::INFO, "Idle exit set to {} minutes", idle_wait_min));
         }
         else
         {
@@ -298,12 +299,12 @@ int main(int argc, char **argv)
     }
     catch (const CommandException &excp)
     {
-        std::cout << excp.what() << std::endl;
+        fmt::print(FMT_COMPILE("{}\n"), excp.what());
         return 2;
     }
     catch (const std::exception &excp)
     {
-        std::cout << "** ERROR **  " << excp.what() << std::endl;
+        fmt::print(FMT_COMPILE("** ERROR ** {}\n"), excp.what());
         return 2;
     }
 }
