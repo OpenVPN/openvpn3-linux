@@ -39,6 +39,8 @@ else
     dep_gdbuspp = dependency('gdbuspp', version: '>= 4')
 endif
 
+dep_gio = dependency('gio-2.0')
+
 base_dependencies = [
     dep_jsoncpp,
     dep_libfmt,
@@ -46,9 +48,9 @@ base_dependencies = [
     dep_selinux,
     dep_systemd,
     dep_tinyxml2,
+    dep_gio,
     dep_gdbuspp,
     dependency('glib-2.0'),
-    dependency('gio-2.0'),
     dependency('gio-unix-2.0'),
     dependency('libcap-ng'),
     dependency('libnl-3.0'),

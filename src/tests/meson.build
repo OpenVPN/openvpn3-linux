@@ -270,6 +270,24 @@ executable('get-service-version-prop',
     include_directories: [include_dirs, '../..'],
     )
 
+executable('ansi-colour-test',
+    [
+        'misc/ansi-colour-test.cpp',
+    ],
+    build_by_default: build_test_programs,
+    link_with: [
+    ],
+    dependencies: [
+        dep_libfmt,
+        dep_gio,
+    ],
+    include_directories: [
+        include_dirs,
+        '../..',
+        ],
+)
+
+
 getlocaltime = executable('getlocaltime',
     [
         'misc/gettimestamp.cpp',
