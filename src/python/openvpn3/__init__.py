@@ -16,8 +16,7 @@ __all__ = ['StatusMajor', 'StatusMinor',
            'SessionManagerEvent', 'SessionManagerEventType',
            'ClientAttentionType', 'ClientAttentionGroup',
            'NetCfgChangeType',
-           'ConfigParser',
-           'PrintSessionStatistics']
+           'ConfigParser']
 
 # Make all defined constants and classes part if this main module
 from .constants import *
