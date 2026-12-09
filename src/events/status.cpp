@@ -92,9 +92,10 @@ bool Status::empty() const
 }
 
 
-void Status::SetPrintMode(Status::PrintMode m)
+Status &Status::SetPrintMode(Status::PrintMode m)
 {
     print_mode = m;
+    return *this;
 }
 
 

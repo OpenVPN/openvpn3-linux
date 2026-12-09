@@ -78,7 +78,7 @@ struct Status
      *  Configures what should be printed
      * @param m
      */
-    void SetPrintMode(Status::PrintMode m);
+    Status &SetPrintMode(Status::PrintMode m);
 
     /**
      *  Compares the saved status against a specific state
