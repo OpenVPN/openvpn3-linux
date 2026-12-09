@@ -34,7 +34,6 @@ class MethodError : public DBus::Object::Method::Exception
 };
 
 
-
 //
 //
 //  LogService::AttachedService
@@ -98,10 +97,12 @@ AttachedService::AttachedService(DBus::Connection::Ptr conn,
 AttachedService::~AttachedService() noexcept
 {
     // Remove all the ProxyLogEevents child objects explicitly
-    log->Debug("Removing AttachedService object for " + logtag->str());
+    log->Log(log->Debug("Removing AttachedService object for {}",
+                        logtag->str()));
     for (auto &[key, obj] : proxies)
     {
-        log->Debug("Service cleanup: Disconnecting log proxy on " + key);
+        log->Log(log->Debug("Service cleanup: Disconnecting log proxy on {}",
+                            key));
         obj.reset();
     }
 }
@@ -120,9 +121,10 @@ DBus::Object::Path AttachedService::AddProxyTarget(const std::string &recv_tgt,
         6);
 
     proxies[proxy_obj->GetPath()] = proxy_obj;
-    log->LogVerb1("Log proxy configured for " + session_path
-                  + " on " + proxy_obj->GetPath()
-                  + " sending to " + recv_tgt);
+    log->Log(log->Verb1("Log proxy configured for {} on {} sending to {}",
+                        session_path,
+                        proxy_obj->GetPath(),
+                        recv_tgt));
     return proxy_obj->GetPath();
 }
 
@@ -179,7 +181,7 @@ void AttachedService::process_log_event(const Events::Log &logevent)
     }
     else
     {
-        log->LogCritical("process_log_event() received a Events::Log() without sender details");
+        log->Log(log->Critical("process_log_event() received a Events::Log() without sender details"));
         meta->AddMeta("DEBUG", "Received Events::Log without sender details");
     }
 
@@ -405,7 +407,9 @@ void ServiceHandler::method_attach(DBus::Object::Method::Arguments::Ptr args)
     }
     catch (const DBus::Credentials::Exception &excp)
     {
-        log->LogCritical("Attach error: " + std::string(excp.what()), meta);
+        log->Log(log->Critical("Attach error: {}",
+                               excp.what()),
+                 meta);
         throw MethodError("Could not authenticate caller");
     }
 
@@ -417,10 +421,9 @@ void ServiceHandler::method_attach(DBus::Object::Method::Arguments::Ptr args)
 
     if (log_attach_subscr.find(tag->hash) != log_attach_subscr.end())
     {
-        std::ostringstream msg;
-        msg << "Duplicated attach request: " << *tag
-            << ", pid: " << std::to_string(caller_pid);
-        log->LogWarn(msg.str());
+        log->Log(log->Warn("Duplicated attach request: {}, pid: {}",
+                           *tag,
+                           caller_pid));
         throw MethodError("Already attached");
     }
 
@@ -432,10 +435,12 @@ void ServiceHandler::method_attach(DBus::Object::Method::Arguments::Ptr args)
                                                            tag,
                                                            args->GetCallerBusName(),
                                                            interface);
-    std::ostringstream msg;
-    msg << "Attached: " << *tag << "  " << tag->tag
-        << ", pid " << std::to_string(caller_pid);
-    log->LogVerb2(msg.str(), meta);
+
+    log->Log(log->Verb2("Attached: {} {}, pid ",
+                        *tag,
+                        tag->tag,
+                        caller_pid),
+             meta);
     args->SetMethodReturn(nullptr);
 
     // Since a service is now attached, the idle detector needs to consider
@@ -459,8 +464,11 @@ void ServiceHandler::method_assign_session(DBus::Object::Method::Arguments::Ptr 
     auto tag = LogTag::Create(args->GetCallerBusName(), interface);
     session_logtag_index[key] = tag->hash;
     log_attach_subscr[tag->hash]->OverrideObjectPath(session_path);
-    log->Debug("Assigned session " + session_path
-               + ", interface=" + interface + " to " + tag->str());
+    log->Log(log->Debug("Assigned session {}, interface={} to {}",
+                        session_path,
+                        interface,
+                        tag->str()));
+
     args->SetMethodReturn(nullptr);
 }
 
@@ -479,8 +487,7 @@ void ServiceHandler::method_detach(DBus::Object::Method::Arguments::Ptr args)
         // This error is quite common when the attached service exits
         // quickly after the Detach call.  It is safe ignore these errors
         // since the caller_pid is only used to provide more log details
-        //
-        // log->Debug("Detach error: " + std::string(excp.what()), meta);
+        // log->Log(log->Debug("Detach error: {}", excp.what()), meta);
     }
 
     GVariant *params = args->GetMethodParameters();
@@ -491,11 +498,10 @@ void ServiceHandler::method_detach(DBus::Object::Method::Arguments::Ptr args)
 
     if (!check_detach_access(tag, args->GetCallerBusName()))
     {
-        std::ostringstream msg;
-        msg << "Attempt to Detach log subscription for " << tag->str()
-            << ", caller " << args->GetCallerBusName()
-            << ", interface " << interface;
-        log->LogWarn(msg.str());
+        log->Log(log->Warn("Attempt to Detach log subscription for {}, caller {}, interface {}",
+                           tag->str(),
+                           args->GetCallerBusName(),
+                           interface));
         throw MethodError("Access denied");
     }
 
@@ -505,11 +511,11 @@ void ServiceHandler::method_detach(DBus::Object::Method::Arguments::Ptr args)
 
     if (log_attach_subscr.find(tag->hash) == log_attach_subscr.end())
     {
-        std::ostringstream msg;
-        msg << "Could not find an attach subscription for " << tag->tag
-            << ", pid " << (caller_pid > 0 ? std::to_string(caller_pid) : "unknown")
-            << ", caller " << args->GetCallerBusName();
-        log->LogWarn(msg.str(), meta);
+        log->Log(log->Warn("Could not find an attach subscription for {}, pid {}, caller {}",
+                           tag->tag,
+                           (caller_pid > 0 ? std::to_string(caller_pid) : "unknown"),
+                           args->GetCallerBusName()),
+                 meta);
         throw MethodError("Not attached");
     }
 
@@ -564,9 +570,9 @@ void ServiceHandler::method_proxy_log_events(DBus::Object::Method::Arguments::Pt
 
 const bool ServiceHandler::check_busname_vpn_client(const std::string &caller) const
 {
-    pid_t c_pid = dbuscreds->GetPID(caller);
-    std::string chk_be_busname = Constants::GenServiceName("backends.be")
-                                 + std::to_string(c_pid);
+    std::string chk_be_busname = fmt::format(FMT_COMPILE("{}{}"),
+                                             Constants::GenServiceName("backends.be"),
+                                             dbuscreds->GetPID(caller));
     return check_busname_service_name(caller, chk_be_busname);
 }
 
@@ -579,36 +585,26 @@ const bool ServiceHandler::check_busname_service_name(const std::string &caller,
         uid_t c_uid = dbuscreds->GetUID(caller);
         if (lookup_uid(OPENVPN_USERNAME) != c_uid)
         {
-            std::ostringstream msg;
-            msg << "Caller " << caller
-                << " attempted accessing AssignSession"
-                << " as user " << lookup_username(c_uid) << "."
-                << " Rejected.";
-            log->LogWarn(msg.str());
+            log->Log(log->Warn("Caller {} attempted accessing AssignSession as user {}. Rejected.",
+                               caller,
+                               lookup_username(c_uid)));
             return false;
         }
 
         std::string chk_uniq_busname = dbuscreds->GetUniqueBusName(srvname);
         if (caller != chk_uniq_busname)
         {
-            std::ostringstream msg;
-            msg << "Caller " << caller
-                << " attempted accessing AssignSession"
-                << " while not being a VPN backend process"
-                << " Rejected.";
-            log->LogWarn(msg.str());
+            log->Log(log->Warn("Caller {} attempted accessing AssignSession while not being a VPN backend process. Rejected.",
+                               caller));
+
             return false;
         }
         return true;
     }
     catch (const DBus::Credentials::Exception &)
     {
-        std::ostringstream msg;
-        msg << "Caller " << caller
-            << " attempted accessing AssignSession"
-            << " while not being a VPN backend process"
-            << " Rejected.";
-        log->LogWarn(msg.str());
+        log->Log(log->Warn("Caller {} attempted accessing AssignSession while not being a VPN backend process. Rejected.",
+                           caller));
         return false;
     }
 }
@@ -645,13 +641,16 @@ void ServiceHandler::remove_log_subscription(LogTag::Ptr tag,
     log_attach_subscr.at(tag->hash).reset();
     log_attach_subscr.erase(tag->hash);
 
-    std::ostringstream msg;
-    msg << "Detached: " << *tag << "  " << tag->tag;
+    std::string pid_str;
     if (0 < pid)
     {
-        msg << ", pid " << std::to_string(pid);
+        pid_str = fmt::format(FMT_COMPILE(", pid {}"), pid);
     }
-    log->LogVerb2(msg.str(), meta);
+    log->Log(log->Verb2("Detached: {} {}{}",
+                        *tag,
+                        tag->tag,
+                        pid_str),
+             meta);
 
     if (log_attach_subscr.size() < 1)
     {
@@ -754,7 +753,9 @@ void MainService::BusNameAcquired(const std::string &busname)
 
 void MainService::BusNameLost(const std::string &busname)
 {
-    throw DBus::Service::Exception("Lost D-Bus bus name '" + busname + "'");
+    throw DBus::Service::Exception(fmt::format(
+        FMT_COMPILE("Lost D-Bus bus name '{}'"),
+        busname));
 }
 
 

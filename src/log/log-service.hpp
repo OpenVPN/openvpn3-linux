@@ -296,13 +296,11 @@ class ServiceHandler : public DBus::Object::Base
         }
         catch (const DBus::Exception &ex)
         {
-            log->LogCritical("Failed saving property changes: "
-                             + std::string(ex.what()));
+            log->Log(log->Critical("Failed saving property changes: {}",
+                                      ex.what()));
         }
 
-        std::ostringstream msg;
-        msg << "Setting changed: " << key << " = " << value;
-        log->LogVerb1(msg.str());
+        log->Log(log->Verb1("Setting changed: {} = {}", key, value));
 
         auto upd = prop.PrepareUpdate();
         upd->AddValue(value);

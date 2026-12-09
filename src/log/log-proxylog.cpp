@@ -104,8 +104,9 @@ ProxyLogEvents::ProxyLogEvents(DBus::Connection::Ptr connection_,
 
 ProxyLogEvents::~ProxyLogEvents() noexcept
 {
-    log->LogVerb1("Log proxy " + GetPath()
-                  + ", receiver " + receiver_target + " removed");
+    log->Log(log->Verb1("Log proxy {}, receiver {} removed",
+                           GetPath(),
+                           receiver_target));
 }
 
 

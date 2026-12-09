@@ -41,27 +41,83 @@ class Logger
         return Logger::Ptr(new Logger(logwr, lgrp, filter));
     }
 
+
     void Log(const Events::Log &logev,
              LogMetaData::Ptr metadata = nullptr,
              const bool duplicate_check = false);
-    void Debug(const std::string &msg,
-               LogMetaData::Ptr md = nullptr,
-               const bool duplicate_check = false);
-    void LogVerb2(const std::string &msg,
-                  LogMetaData::Ptr md = nullptr,
-                  const bool duplicate_check = false);
-    void LogVerb1(const std::string &msg,
-                  LogMetaData::Ptr md = nullptr,
-                  const bool duplicate_check = false);
-    void LogInfo(const std::string &msg,
-                 LogMetaData::Ptr md = nullptr,
-                 const bool duplicate_check = false);
-    void LogWarn(const std::string &msg,
-                 LogMetaData::Ptr md = nullptr,
-                 const bool duplicate_check = false);
-    void LogError(const std::string &msg, LogMetaData::Ptr md = nullptr);
-    void LogCritical(const std::string &msg, LogMetaData::Ptr md = nullptr);
-    void LogFATAL(const std::string &msg, LogMetaData::Ptr md = nullptr);
+
+    [[nodiscard]] Events::Log NewEvent(LogCategory catg, const std::string &msg);
+    template <typename... Args>
+        requires(sizeof...(Args) >= 1)
+    [[nodiscard]] Events::Log NewEvent(LogCategory catg, fmt::format_string<Args...> fmtstr, Args &&...args)
+    {
+        return NewEvent(catg, fmt::format(fmtstr, std::forward<Args>(args)...));
+    }
+
+    [[nodiscard]] Events::Log Debug(const std::string &msg);
+    template <typename... Args>
+        requires(sizeof...(Args) >= 1)
+    [[nodiscard]] Events::Log Debug(fmt::format_string<Args...> fmtstr, Args &&...args)
+    {
+        return NewEvent(LogCategory::DEBUG, fmtstr, std::forward<Args>(args)...);
+    }
+
+    [[nodiscard]] Events::Log Verb2(const std::string &msg);
+    template <typename... Args>
+        requires(sizeof...(Args) >= 1)
+    [[nodiscard]] Events::Log Verb2(fmt::format_string<Args...> fmtstr, Args &&...args)
+    {
+        return NewEvent(LogCategory::VERB2, fmtstr, std::forward<Args>(args)...);
+    }
+
+    [[nodiscard]] Events::Log Verb1(const std::string &msg);
+    template <typename... Args>
+        requires(sizeof...(Args) >= 1)
+    [[nodiscard]] Events::Log Verb1(fmt::format_string<Args...> fmtstr, Args &&...args)
+    {
+        return NewEvent(LogCategory::VERB1, fmtstr, std::forward<Args>(args)...);
+    }
+
+    [[nodiscard]] Events::Log Info(const std::string &msg);
+    template <typename... Args>
+        requires(sizeof...(Args) >= 1)
+    [[nodiscard]] Events::Log Info(fmt::format_string<Args...> fmtstr, Args &&...args)
+    {
+        return NewEvent(LogCategory::INFO, fmtstr, std::forward<Args>(args)...);
+    }
+
+    [[nodiscard]] Events::Log Warn(const std::string &msg);
+    template <typename... Args>
+        requires(sizeof...(Args) >= 1)
+    [[nodiscard]] Events::Log Warn(fmt::format_string<Args...> fmtstr, Args &&...args)
+    {
+        return NewEvent(LogCategory::WARN, fmtstr, std::forward<Args>(args)...);
+    }
+
+    [[nodiscard]] Events::Log Error(const std::string &msg);
+    template <typename... Args>
+        requires(sizeof...(Args) >= 1)
+    [[nodiscard]] Events::Log Error(fmt::format_string<Args...> fmtstr, Args &&...args)
+    {
+        return NewEvent(LogCategory::ERROR, fmtstr, std::forward<Args>(args)...);
+    }
+
+    [[nodiscard]] Events::Log Critical(const std::string &msg);
+    template <typename... Args>
+        requires(sizeof...(Args) >= 1)
+    [[nodiscard]] Events::Log Critical(fmt::format_string<Args...> fmtstr, Args &&...args)
+    {
+        return NewEvent(LogCategory::CRIT, fmtstr, std::forward<Args>(args)...);
+    }
+
+    [[nodiscard]] Events::Log FATAL(const std::string &msg);
+    template <typename... Args>
+        requires(sizeof...(Args) >= 1)
+    [[nodiscard]] Events::Log FATAL(fmt::format_string<Args...> fmtstr, Args &&...args)
+    {
+        return NewEvent(LogCategory::FATAL, fmtstr, std::forward<Args>(args)...);
+    }
+
 
     LogWriter::Ptr GetLogWriter() const noexcept;
 

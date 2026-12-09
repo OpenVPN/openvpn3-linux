@@ -78,65 +78,61 @@ void Logger::Log(const Events::Log &logev,
     }
 
     logwr->Write(local_ev);
+    // TODO: Consider to throw a LogService exception wit LogCategory::FATAL
 }
 
 
-void Logger::Debug(const std::string &msg,
-                   LogMetaData::Ptr md,
-                   const bool duplicate_check)
+Events::Log Logger::NewEvent(LogCategory catg, const std::string &msg)
 {
-    Log(Events::Log(loggroup, LogCategory::DEBUG, msg), md, duplicate_check);
+    return Events::Log(loggroup, catg, msg);
 }
 
 
-void Logger::LogVerb2(const std::string &msg,
-                      LogMetaData::Ptr md,
-                      const bool duplicate_check)
+Events::Log Logger::Debug(const std::string &msg)
 {
-    Log(Events::Log(loggroup, LogCategory::VERB2, msg), md, duplicate_check);
+    return NewEvent(LogCategory::DEBUG, msg);
 }
 
 
-void Logger::LogVerb1(const std::string &msg,
-                      LogMetaData::Ptr md,
-                      const bool duplicate_check)
+Events::Log Logger::Verb2(const std::string &msg)
 {
-    Log(Events::Log(loggroup, LogCategory::VERB1, msg), md, duplicate_check);
+    return NewEvent(LogCategory::VERB2, msg);
 }
 
 
-void Logger::LogInfo(const std::string &msg,
-                     LogMetaData::Ptr md,
-                     const bool duplicate_check)
+Events::Log Logger::Verb1(const std::string &msg)
 {
-    Log(Events::Log(loggroup, LogCategory::INFO, msg), md, duplicate_check);
+    return NewEvent(LogCategory::VERB1, msg);
 }
 
 
-void Logger::LogWarn(const std::string &msg,
-                     LogMetaData::Ptr md,
-                     const bool duplicate_check)
+Events::Log Logger::Info(const std::string &msg)
 {
-    Log(Events::Log(loggroup, LogCategory::WARN, msg), md, duplicate_check);
+    return NewEvent(LogCategory::INFO, msg);
 }
 
 
-void Logger::LogError(const std::string &msg, LogMetaData::Ptr md)
+Events::Log Logger::Warn(const std::string &msg)
 {
-    Log(Events::Log(loggroup, LogCategory::ERROR, msg), md, false);
+    return NewEvent(LogCategory::WARN, msg);
 }
 
 
-void Logger::LogCritical(const std::string &msg, LogMetaData::Ptr md)
+Events::Log Logger::Error(const std::string &msg)
 {
-    Log(Events::Log(loggroup, LogCategory::CRIT, msg), md, false);
+    return NewEvent(LogCategory::ERROR, msg);
 }
 
 
-void Logger::LogFATAL(const std::string &msg, LogMetaData::Ptr md)
+Events::Log Logger::Critical(const std::string &msg)
 {
-    Log(Events::Log(loggroup, LogCategory::FATAL, msg), md, false);
-    // TODO: Consider to throw a LogService exception here
+    return NewEvent(LogCategory::CRIT, msg);
+}
+
+
+Events::Log Logger::FATAL(const std::string &msg)
+{
+    return NewEvent(LogCategory::FATAL, msg);
 }
 
 

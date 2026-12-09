@@ -17,6 +17,7 @@
 #include <iostream>
 #include <memory>
 #include <string>
+#include <fmt/ostream.h>
 
 
 /**
@@ -91,4 +92,9 @@ struct LogTag
 
   private:
     LogTag(std::string sender, std::string interface, bool default_encaps = true);
+};
+
+template <>
+struct fmt::formatter<LogTag> : fmt::ostream_formatter
+{
 };
