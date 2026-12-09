@@ -180,13 +180,11 @@ class LogWriter
     virtual void WriteStatus(const Events::Status &status,
                              const std::string &prefix = "[STATUS]")
     {
-        std::ostringstream msg;
-        Events::Status ev(status);
-        ev.SetPrintMode(Events::Status::PrintMode::ALL);
-        msg << prefix
-            << (!prefix.empty() ? " " : "")
-            << ev;
-        Write(msg.str());
+        auto ev = Events::Status(status).SetPrintMode(Events::Status::PrintMode::ALL);
+        Write(fmt::format(FMT_COMPILE("{}{}{}"),
+                          prefix,
+                          (!prefix.empty() ? " " : ""),
+                          ev));
     }
 
 
