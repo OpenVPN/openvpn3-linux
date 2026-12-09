@@ -18,6 +18,10 @@
 #include "colourengine.hpp"
 
 
+namespace {
+constexpr std::string ANSI_ESC{"\033["};
+}
+
 /**
  *  Class implementing the ColourEngine to be used to make
  *  output to terminals colourful
@@ -93,35 +97,35 @@ class ANSIColours : public ColourEngine
         {
         case Colour::BLACK:
         case Colour::BRIGHT_BLACK:
-            bgcode = "\033[40m";
+            bgcode = "40m";
             break;
         case Colour::RED:
         case Colour::BRIGHT_RED:
-            bgcode = "\033[41m";
+            bgcode = "41m";
             break;
         case Colour::GREEN:
         case Colour::BRIGHT_GREEN:
-            bgcode = "\033[42m";
+            bgcode = "42m";
             break;
         case Colour::YELLOW:
         case Colour::BRIGHT_YELLOW:
-            bgcode = "\033[43m";
+            bgcode = "43m";
             break;
         case Colour::BLUE:
         case Colour::BRIGHT_BLUE:
-            bgcode = "\033[44m";
+            bgcode = "44m";
             break;
         case Colour::MAGENTA:
         case Colour::BRIGHT_MAGENTA:
-            bgcode = "\033[45m";
+            bgcode = "45m";
             break;
         case Colour::CYAN:
         case Colour::BRIGHT_CYAN:
-            bgcode = "\033[46m";
+            bgcode = "46m";
             break;
         case Colour::WHITE:
         case Colour::BRIGHT_WHITE:
-            bgcode = "\033[47m";
+            bgcode = "47m";
             break;
 
         case Colour::NONE:
@@ -130,14 +134,18 @@ class ANSIColours : public ColourEngine
             break;
         }
 
-        return Reset() + "\033[" + std::string(fgcode)
-               + "" + std::string(bgcode);
+        std::string colour = Reset().append(ANSI_ESC).append(fgcode);
+        if (Colour::NONE != background)
+        {
+            colour.append(ANSI_ESC).append(bgcode);
+        }
+        return colour;
     }
 
 
     std::string Reset() override
     {
-        return "\033[0m";
+        return std::string(ANSI_ESC).append("0m");
     }
 
 
