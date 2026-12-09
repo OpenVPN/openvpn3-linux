@@ -11,6 +11,7 @@ bin_backend_log = executable(
         'openvpn3-service-log.cpp',
         'log-service.cpp',
         'log-proxylog.cpp',
+        'service-logger.cpp',
     ],
     include_directories: [include_dirs, '../..'],
     dependencies: [
