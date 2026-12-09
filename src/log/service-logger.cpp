@@ -29,6 +29,10 @@
 
 namespace LogService {
 
+namespace {
+std::mutex logger_dupl_mtx;  //< mutex used by the log event duplicate check
+}
+
 Logger::Logger(LogWriter::Ptr logwr_,
                const LogGroup lgrp,
                Log::EventFilter::Ptr fltr)
@@ -41,17 +45,27 @@ void Logger::Log(const Events::Log &logev,
                  LogMetaData::Ptr metadata,
                  const bool duplicate_check)
 {
-    // TODO: Missing a mutex lockguard?
-    if (duplicate_check && logev == last_log)
     {
-        // If duplicate check is enabled, we skip this log event if
-        // it's identical to the last previously logged event
-        return;
-    }
-    last_log = logev;
-    last_log.SetIndent(11);
+        // Keep a small as possible lock window for
+        // tracking the last sent log event
+        std::lock_guard<std::mutex> lguard(logger_dupl_mtx);
 
-    if (filter && !filter->Allow(last_log))
+        if (duplicate_check && logev == last_log)
+        {
+            // If duplicate check is enabled, we skip this log event if
+            // it's identical to the last previously logged event
+            return;
+        }
+        last_log = logev;
+    }
+
+    // A local copy is needed, to set the indent level.
+    // And last_log should not be used unless it is being
+    // locked by a mutex - otherwise another thread may change it.
+    Events::Log local_ev = logev;
+    local_ev.SetIndent(11);
+
+    if (filter && !filter->Allow(local_ev))
     {
         // Only perform the logging if the log event is within the log level
         // scope of this logger service
@@ -63,7 +77,7 @@ void Logger::Log(const Events::Log &logev,
         logwr->AddMetaCopy(metadata);
     }
 
-    logwr->Write(last_log);
+    logwr->Write(local_ev);
 }
 
 
