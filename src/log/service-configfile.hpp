@@ -34,7 +34,7 @@ class LogServiceConfigFile : public virtual Configuration::File
     }
 
     LogServiceConfigFile(const std::string &statedir)
-        : Configuration::File(statedir + "/" + "log-service.json")
+        : Configuration::File(statedir + "/log-service.json")
     {
     }
 
