@@ -49,54 +49,10 @@ struct NetCfgChangeEvent
 
 
     static std::string TypeStr(NetCfgChangeType type,
-                               bool tech_form = false) noexcept
-    {
-        switch (type)
-        {
-        case NetCfgChangeType::UNSET:
-            return "[UNSET]";
-        case NetCfgChangeType::DEVICE_ADDED:
-            return (tech_form ? "DEVICE_ADDED" : "Device Added");
-        case NetCfgChangeType::DEVICE_REMOVED:
-            return (tech_form ? "DEVICE_REMOVED" : "Device Removed");
-        case NetCfgChangeType::IPADDR_ADDED:
-            return (tech_form ? "IPADDR_ADDED" : "IP Address Added");
-        case NetCfgChangeType::IPADDR_REMOVED:
-            return (tech_form ? "IPADDR_REMOVED" : "IP Address Removed");
-        case NetCfgChangeType::ROUTE_ADDED:
-            return (tech_form ? "ROUTE_ADDED" : "Route Added");
-        case NetCfgChangeType::ROUTE_REMOVED:
-            return (tech_form ? "ROUTE_REMOVED" : "Route Removed");
-        case NetCfgChangeType::ROUTE_EXCLUDED:
-            return (tech_form ? "ROUTE_EXCLUDED" : "Route Excluded");
-        case NetCfgChangeType::DNS_SERVER_ADDED:
-            return (tech_form ? "DNS_SERVER_ADDED" : "DNS Server Added");
-        case NetCfgChangeType::DNS_SERVER_REMOVED:
-            return (tech_form ? "DNS_SERVER_REMOVED" : "DNS Server Removed");
-        case NetCfgChangeType::DNS_SEARCH_ADDED:
-            return (tech_form ? "DNS_SEARCH_ADDED" : "DNS Search domain Added");
-        case NetCfgChangeType::DNS_SEARCH_REMOVED:
-            return (tech_form ? "DNS_SEARCH_REMOVED" : "DNS Search domain Removed");
-        default:
-            return fmt::format(FMT_COMPILE("[UNKNOWN: {}]"), type);
-        }
-    }
-
+                               bool tech_form = false) noexcept;
 
     static std::vector<std::string> FilterMaskList(const uint32_t mask,
-                                                   bool tech_form = false)
-    {
-        std::vector<std::string> ret;
-
-        uint32_t msk = mask;
-        while (msk != 0)
-        {
-            const uint32_t flag = msk & (~msk + 1); // isolates the lowest active bit
-            ret.push_back(TypeStr(static_cast<NetCfgChangeType>(flag), tech_form));
-            msk &= ~flag; // clears the processed bit from the work mask
-        }
-        return ret;
-    }
+                                                   bool tech_form = false);
 
 
     static std::string FilterMaskStr(const uint16_t mask,
@@ -110,35 +66,12 @@ struct NetCfgChangeEvent
 
     GVariant *GetGVariant() const;
 
+    std::string str() const;
+    operator std::string() const;
 
-    /**
-     *  Makes it possible to write NetCfgStateEvent in a readable format
-     *  via iostreams, such as 'std::cout << state', where state is a
-     *  NetCfgStateEvent object.
-     *
-     * @param os  std::ostream where to write the data
-     * @param ev  NetCfgStateEvent to write to the stream
-     *
-     * @return  Returns the provided std::ostream together with the
-     *          decoded NetCfgStateEvent information
-     */
     friend std::ostream &operator<<(std::ostream &os, const NetCfgChangeEvent &s)
     {
-        if (s.empty())
-        {
-            return os << "(Empty Network Change Event)";
-        }
-
-        std::vector<std::string> det;
-        for (const auto &[k, v] : s.details)
-        {
-            det.emplace_back(std::string(k).append("='").append(v).append("'"));
-        }
-
-        return os << fmt::format(FMT_COMPILE("Device {} - {}: {}"),
-                                 s.device,
-                                 TypeStr(s.type),
-                                 fmt::join(det, ", "));
+        return os << s.str();
     }
 
     bool operator==(const NetCfgChangeEvent &compare) const;

@@ -66,6 +66,57 @@ bool NetCfgChangeEvent::empty() const noexcept
 }
 
 
+std::string NetCfgChangeEvent::TypeStr(NetCfgChangeType type,
+                                       bool tech_form) noexcept
+{
+    switch (type)
+    {
+    case NetCfgChangeType::UNSET:
+        return "[UNSET]";
+    case NetCfgChangeType::DEVICE_ADDED:
+        return (tech_form ? "DEVICE_ADDED" : "Device Added");
+    case NetCfgChangeType::DEVICE_REMOVED:
+        return (tech_form ? "DEVICE_REMOVED" : "Device Removed");
+    case NetCfgChangeType::IPADDR_ADDED:
+        return (tech_form ? "IPADDR_ADDED" : "IP Address Added");
+    case NetCfgChangeType::IPADDR_REMOVED:
+        return (tech_form ? "IPADDR_REMOVED" : "IP Address Removed");
+    case NetCfgChangeType::ROUTE_ADDED:
+        return (tech_form ? "ROUTE_ADDED" : "Route Added");
+    case NetCfgChangeType::ROUTE_REMOVED:
+        return (tech_form ? "ROUTE_REMOVED" : "Route Removed");
+    case NetCfgChangeType::ROUTE_EXCLUDED:
+        return (tech_form ? "ROUTE_EXCLUDED" : "Route Excluded");
+    case NetCfgChangeType::DNS_SERVER_ADDED:
+        return (tech_form ? "DNS_SERVER_ADDED" : "DNS Server Added");
+    case NetCfgChangeType::DNS_SERVER_REMOVED:
+        return (tech_form ? "DNS_SERVER_REMOVED" : "DNS Server Removed");
+    case NetCfgChangeType::DNS_SEARCH_ADDED:
+        return (tech_form ? "DNS_SEARCH_ADDED" : "DNS Search domain Added");
+    case NetCfgChangeType::DNS_SEARCH_REMOVED:
+        return (tech_form ? "DNS_SEARCH_REMOVED" : "DNS Search domain Removed");
+    default:
+        return fmt::format(FMT_COMPILE("[UNKNOWN: {}]"), type);
+    }
+}
+
+
+std::vector<std::string> NetCfgChangeEvent::FilterMaskList(const uint32_t mask,
+                                                           bool tech_form)
+{
+    std::vector<std::string> ret;
+
+    uint32_t msk = mask;
+    while (msk != 0)
+    {
+        const uint32_t flag = msk & (~msk + 1); // isolates the lowest active bit
+        ret.push_back(TypeStr(static_cast<NetCfgChangeType>(flag), tech_form));
+        msk &= ~flag; // clears the processed bit from the work mask
+    }
+    return ret;
+}
+
+
 GVariant *NetCfgChangeEvent::GetGVariant() const
 {
     GVariantBuilder *b = glib2::Builder::Create("(usa{ss})");
@@ -86,6 +137,32 @@ GVariant *NetCfgChangeEvent::GetGVariant() const
     }
     glib2::Builder::CloseChild(b);
     return glib2::Builder::Finish(b);
+}
+
+
+std::string NetCfgChangeEvent::str() const
+{
+    if (empty())
+    {
+        return "(Empty Network Change Event)";
+    }
+
+    std::vector<std::string> det;
+    for (const auto &[k, v] : details)
+    {
+        det.emplace_back(std::string(k).append("='").append(v).append("'"));
+    }
+
+    return fmt::format(FMT_COMPILE("Device {} - {}: {}"),
+                       device,
+                       TypeStr(type),
+                       fmt::join(det, ", "));
+}
+
+
+NetCfgChangeEvent::operator std::string() const
+{
+    return str();
 }
 
 
