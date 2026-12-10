@@ -22,7 +22,7 @@ import xml.etree.ElementTree as xmlET
 def retrieve_children_nodes(mgr):
     mgr_node = xmlET.fromstring(mgr.Introspect())
     nodelist =  []
-    for n in mgr_node.getchildren():
+    for n in mgr_node:
         if 'node' == n.tag:
             n_name = n.get('name')
             if len(n_name) > 1:
