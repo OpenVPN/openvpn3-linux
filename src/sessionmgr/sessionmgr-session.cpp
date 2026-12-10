@@ -3,7 +3,7 @@
 //  SPDX-License-Identifier: AGPL-3.0-only
 //
 //  Copyright (C) 2017-  OpenVPN Inc <sales@openvpn.net>
-//  Copyright (C) 2017-  David Sommerseth <davids@openvpn.net>
+//  Copyright (C) 2017-  David Sommerseth <dazo@eurephia.org>
 //  Copyright (C) 2018-  Arne Schwabe <arne@openvpn.net>
 //  Copyright (C) 2018-  Lev Stipakov <lev@openvpn.net>
 //
@@ -14,7 +14,8 @@
  * @brief Implementation of the Session Manager session object
  */
 
-
+#include <fmt/compile.h>
+#include <fmt/printf.h>
 #include <gdbuspp/connection.hpp>
 #include <gdbuspp/exceptions.hpp>
 #include <gdbuspp/object/base.hpp>
@@ -47,23 +48,29 @@ class ReadyException : public DBus::Object::Method::Exception
     }
 
   private:
-    const std::string extract_error(const std::string &input)
+    std::string extract_error(const std::string &input)
     {
-        std::istringstream err_s;
-        err_s.str(input);
-        uint8_t skip = 2; // Skip the GDBus++ error prefixes
-        std::ostringstream res;
-        for (std::string line; std::getline(err_s, line, ':');)
+        // Strip the glib2 GDBus error prefix
+        const std::string gdbus_prefix = "GDBus.Error:";
+        std::size_t pos = 0;
+        if (input.starts_with(gdbus_prefix))
         {
-            if (skip > 0)
-            {
-                --skip;
-                continue;
-            }
-            line.erase(0, line.find_first_not_of(" "));
-            res << (res.tellp() > 0 ? ":" : "") << line;
+            pos = gdbus_prefix.size();
         }
-        return res.str();
+
+        // only skip the error domain if it matches our error domain
+        if (input.compare(pos, error_domain.size(), error_domain) == 0)
+        {
+            pos += error_domain.size();
+            if (pos < input.size() && input[pos] == ':')
+            {
+                ++pos;
+            }
+        }
+
+        // Only leading spaces are trimmed - the rest of the message is kept as is
+        pos = input.find_first_not_of(' ', pos);
+        return pos == std::string::npos ? std::string() : input.substr(pos);
     }
 };
 
@@ -144,7 +151,7 @@ Session::Session(DBus::Connection::Ptr dbuscon,
         [this](Object::Method::Arguments::Ptr args)
         {
             method_proxy_be(args, "Restart", true);
-            sig_session->LogVerb2("Session restarting - " + GetPath());
+            sig_session->LogVerb2("Session restarting - {}", GetPath());
         });
 
     auto arg_pause = AddMethod(
@@ -156,8 +163,9 @@ Session::Session(DBus::Connection::Ptr dbuscon,
                 glib2::Value::Extract<std::string>(params, 0),
                 true);
             method_proxy_be(args, "Pause", true);
-            sig_session->LogVerb2("Session pausing " + GetPath()
-                                  + ": " + reason);
+            sig_session->LogVerb2("Session pausing {}: {}",
+                                  GetPath(),
+                                  reason);
         });
     arg_pause->AddInput("reason", glib2::DataType::DBus<std::string>());
 
@@ -167,7 +175,7 @@ Session::Session(DBus::Connection::Ptr dbuscon,
         [this](Object::Method::Arguments::Ptr args)
         {
             method_proxy_be(args, "Resume", true);
-            sig_session->LogVerb2("Session resuming - " + GetPath());
+            sig_session->LogVerb2("Session resuming - {}", GetPath());
         });
 
     AddMethod(
@@ -175,7 +183,7 @@ Session::Session(DBus::Connection::Ptr dbuscon,
         [this](Object::Method::Arguments::Ptr args)
         {
             close_session(false);
-            sig_session->LogVerb2("Session disconnecting - " + GetPath());
+            sig_session->LogVerb2("Session disconnecting - {}", GetPath());
             args->SetMethodReturn(nullptr);
         });
 
@@ -424,14 +432,16 @@ Session::Session(DBus::Connection::Ptr dbuscon,
                 sig_session->SetLogLevel(v);
                 auto upd = prop.PrepareUpdate();
                 upd->AddValue(v);
-                sig_session->LogInfo("Log level changed to " + std::to_string(sig_session->GetLogLevel())
-                                     + " on " + GetPath());
+                sig_session->LogInfo("Log level changed to {} on {}",
+                                     sig_session->GetLogLevel(),
+                                     GetPath());
                 return upd;
             }
             catch (const LogException &)
             {
-                sig_session->LogError("Invalid log level requested on session "
-                                      + GetPath() + ": " + std::to_string(v));
+                sig_session->LogError("Invalid log level requested on session {}: {}",
+                                      GetPath(),
+                                      v);
                 throw DBus::Object::Property::Exception(this, "log_verbosity", "Incorrect log level");
             }
         });
@@ -454,7 +464,7 @@ Session::Session(DBus::Connection::Ptr dbuscon,
             std::string valstr = (object_acl->GetPublicAccess()
                                       ? "enabled"
                                       : "disabled");
-            sig_session->LogInfo("Public access " + valstr + " on " + GetPath());
+            sig_session->LogInfo("Public access {} on {}", valstr, GetPath());
             return upd;
         });
 
@@ -497,7 +507,7 @@ Session::Session(DBus::Connection::Ptr dbuscon,
             dco_status = DCOstatus::MODIFIED;
             auto upd = prop.PrepareUpdate();
             upd->AddValue(dco);
-            sig_session->LogVerb2(std::string("DCO changed to ") + (dco ? "enabled" : "disabled"));
+            sig_session->LogVerb2("DCO changed to {}", (dco ? "enabled" : "disabled"));
             return upd;
         });
     RegisterSignals(sig_session);
@@ -514,8 +524,10 @@ Session::~Session() noexcept
     }
     catch (const DBus::Signals::Exception &excp)
     {
-        std::cerr << "EXCEPTION [" << __func__ << "]: "
-                  << excp.what() << std::endl;
+        fmt::print(stderr,
+                   FMT_COMPILE("EXCEPTION [{}]: {}\n"),
+                   __func__,
+                   excp.what());
     }
 }
 
@@ -564,8 +576,8 @@ void Session::Connect()
     // Set and lock the DCO mode
     if (DCOstatus::MODIFIED == dco_status)
     {
-        sig_session->Debug(std::string("DCO setting changed to ")
-                           + (dco ? "enabled" : "disabled"));
+        sig_session->Debug("DCO setting changed to {}",
+                           (dco ? "enabled" : "disabled"));
         be_prx->SetProperty(be_target, "dco", dco);
     }
     dco_status = DCOstatus::LOCKED;
@@ -575,7 +587,7 @@ void Session::Connect()
 
     GVariant *r = be_prx->Call(be_target, "Connect", nullptr);
     g_variant_unref(r);
-    sig_session->LogVerb2("Starting connection - " + GetPath());
+    sig_session->LogVerb2("Starting connection - {}", GetPath());
 }
 
 
@@ -591,9 +603,8 @@ bool Session::Authorize(DBus::Authz::Request::Ptr authzreq)
             glib2::Utils::checkParams(__func__, r, "(b)");
             if (!glib2::Value::Extract<bool>(r, 0))
             {
-                sig_session->LogCritical("Backend VPN did not respond correctly "
-                                         "- "
-                                         + GetPath());
+                sig_session->LogCritical("Backend VPN did not respond correctly - {}",
+                                         GetPath());
                 close_session(true);
                 throw DBus::Object::Method::Exception("Backend VPN process did not respond");
             }
@@ -601,9 +612,9 @@ bool Session::Authorize(DBus::Authz::Request::Ptr authzreq)
         }
         catch (const DBus::Proxy::Exception &excp)
         {
-            sig_session->LogCritical("Backend VPN did not respond: "
-                                     + std::string(excp.GetRawError())
-                                     + " - " + GetPath());
+            sig_session->LogCritical("Backend VPN did not respond: {} - {}",
+                                     excp.GetRawError(),
+                                     GetPath());
             close_session(true);
             throw DBus::Object::Method::Exception("Backend VPN process did not respond");
         }
@@ -692,23 +703,18 @@ std::string Session::AuthorizationRejected(const Authz::Request::Ptr azreq) cons
         {
             // Don't log rejected property gets; they are not much useful
             // and just adds lots of log noise
-            std::ostringstream errmsg;
-            errmsg << "Access denied to "
-                   << (DBus::Object::Operation::METHOD_CALL == azreq->operation
-                           ? "method"
-                           : "property")
-                   << " " << azreq->target << " on " << azreq->object_path
-                   << " (caller: " << azreq->caller << ", user: "
-                   << lookup_username(creds_qry->GetUID(azreq->caller))
-                   << ", caller pid: "
-                   << creds_qry->GetPID(azreq->caller) << ")";
-            sig_session->LogCritical(errmsg.str());
+            sig_session->LogCritical("Access denied to {} on {} (caller: {}, user: {}, caller pid: {}",
+                                     (DBus::Object::Operation::METHOD_CALL == azreq->operation ? "method" : "property"),
+                                     azreq->target,
+                                     azreq->object_path,
+                                     azreq->caller,
+                                     lookup_username(creds_qry->GetUID(azreq->caller)),
+                                     creds_qry->GetPID(azreq->caller));
         }
     }
     catch (...)
     {
-        std::cerr << "EXCEPTION: "
-                  << "Access denied:" << azreq << std::endl;
+        fmt::print(stderr, "EXCEPTION: Access denied: {}\n", azreq);
     }
     return "Access denied";
 }
@@ -744,7 +750,7 @@ std::string Session::GetDeviceName() const noexcept
     }
     catch (const DBus::Exception &excp)
     {
-        sig_session->LogError("Failed to retrieve device name: " + std::string(excp.GetRawError()));
+        sig_session->LogError("Failed to retrieve device name: {}", excp.GetRawError());
     }
     return "";
 }
@@ -779,9 +785,10 @@ void Session::MoveToOwner(const uid_t from_uid, const uid_t to_uid)
     object_acl->TransferOwnership(to_uid);
     object_acl->GrantAccess(from_uid);
     restrict_log_access = false; // The previous owner can receive log events
-    sig_session->LogInfo("Ownership changed from " + lookup_username(from_uid)
-                         + " to " + lookup_username(to_uid)
-                         + " on " + GetPath());
+    sig_session->LogInfo("Ownership changed from {} to {} on {}",
+                         lookup_username(from_uid),
+                         lookup_username(to_uid),
+                         GetPath());
 }
 
 
@@ -795,14 +802,17 @@ void Session::ResetLogForwarders()
     {
         try
         {
-            std::string user_details = " (user: "
-                                       + lookup_username(creds_qry->GetUID(caller))
-                                       + ")";
+            auto user_details = std::string(" (user: ")
+                                    .append(lookup_username(creds_qry->GetUID(caller)))
+                                    .append(")");
+
             forwarder->Remove();
             forwarder = logservice->ProxyLogEvents(caller, GetPath());
 
-            sig_session->LogVerb2("Reset log forwarding to " + caller
-                                  + " on " + GetPath() + user_details);
+            sig_session->LogVerb2("Reset log forwarding to {} on {}{}",
+                                  caller,
+                                  GetPath(),
+                                  user_details);
         }
         catch (const DBus::Exception &)
         {
@@ -868,11 +878,10 @@ void Session::method_log_forward(DBus::Object::Method::Arguments::Ptr args)
     {
         auto logservice = LogServiceProxy::Create(dbus_conn);
         log_forwarders[caller] = logservice->ProxyLogEvents(caller, GetPath());
-        sig_session->LogVerb2("Added log forwarding to " + caller
-                              + " on " + GetPath()
-                              + " (user: "
-                              + lookup_username(creds_qry->GetUID(caller))
-                              + ")");
+        sig_session->LogVerb2("Added log forwarding to {} on {} (user: {})",
+                              caller,
+                              GetPath(),
+                              lookup_username(creds_qry->GetUID(caller)));
     }
     else
     {
@@ -883,14 +892,14 @@ void Session::method_log_forward(DBus::Object::Method::Arguments::Ptr args)
         }
         catch (const std::exception &e)
         {
-            sig_session->LogCritical("log_forwarders.erase(" + caller + ") "
-                                     + "failed:" + std::string(e.what()));
+            sig_session->LogCritical("log_forwarders.erase({}) failed: {}",
+                                     caller,
+                                     e.what());
         }
-        sig_session->LogVerb2("Removed log forwarding from " + caller
-                              + " on " + GetPath()
-                              + " (user: "
-                              + lookup_username(creds_qry->GetUID(caller))
-                              + ")");
+        sig_session->LogVerb2("Removed log forwarding from {} on {} (user: {})",
+                              caller,
+                              GetPath(),
+                              lookup_username(creds_qry->GetUID(caller)));
     }
     args->SetMethodReturn(nullptr);
 }
@@ -908,8 +917,9 @@ void Session::method_access_grant(DBus::Object::Method::Arguments::Ptr args)
     {
         throw DBus::Object::Method::Exception(excp.GetRawError());
     }
-    sig_session->LogInfo("Granted access to " + lookup_username(user)
-                         + " on " + GetPath());
+    sig_session->LogInfo("Granted access to {} on {}",
+                         lookup_username(user),
+                         GetPath());
 }
 
 
@@ -925,8 +935,9 @@ void Session::method_access_revoke(DBus::Object::Method::Arguments::Ptr args)
     {
         throw DBus::Object::Method::Exception(excp.GetRawError());
     }
-    sig_session->LogInfo("Revoked access from " + lookup_username(user)
-                         + " on " + GetPath());
+    sig_session->LogInfo("Revoked access from {} on {}",
+                         lookup_username(user),
+                         GetPath());
 }
 
 
@@ -963,14 +974,14 @@ void Session::close_session(const bool forced)
     }
 
     helper_stop_log_forwards();
-    sig_session->LogVerb1("Session closing - " + GetPath());
+    sig_session->LogVerb1("Session closing - {}", GetPath());
     try
     {
         object_mgr->RemoveObject(GetPath());
     }
     catch (const DBus::Exception &excp)
     {
-        sig_session->Debug("close_session(): " + std::string(excp.what()));
+        sig_session->Debug("close_session(): {}", excp.what());
     }
 }
 
@@ -989,16 +1000,17 @@ void Session::helper_stop_log_forwards()
         }
         catch (const std::exception &e)
         {
-            sig_session->LogCritical("log_forwarders.erase(" + owner_busid + ") "
-                                     + "failed:" + std::string(e.what()));
+            sig_session->LogCritical("log_forwarders.erase({}) failed: {}",
+                                     owner_busid,
+                                     e.what());
         }
 
         std::string user_details;
         try
         {
-            user_details = " (user: "
-                           + lookup_username(creds_qry->GetUID(owner_busid))
-                           + ")";
+            user_details = std::string(" (user: ")
+                               .append(lookup_username(creds_qry->GetUID(owner_busid)))
+                               .append(")");
         }
         catch (const DBus::Exception &)
         {
@@ -1007,10 +1019,10 @@ void Session::helper_stop_log_forwards()
             // without removing the log forwarding.
         }
 
-        sig_session->LogVerb2("Session closing, Removed log forwarding from "
-                              + owner_busid
-                              + " on " + GetPath()
-                              + user_details);
+        sig_session->LogVerb2("Session closing, Removed log forwarding from {} on {}{}",
+                              owner_busid,
+                              GetPath(),
+                              user_details);
     }
     log_forwarders.clear();
 }

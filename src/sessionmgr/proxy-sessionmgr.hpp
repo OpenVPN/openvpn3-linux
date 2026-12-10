@@ -3,7 +3,7 @@
 //  SPDX-License-Identifier: AGPL-3.0-only
 //
 //  Copyright (C) 2017-  OpenVPN Inc <sales@openvpn.net>
-//  Copyright (C) 2017-  David Sommerseth <davids@openvpn.net>
+//  Copyright (C) 2017-  David Sommerseth <dazo@eurephia.org>
 //
 
 /**
@@ -17,7 +17,6 @@
 #pragma once
 
 #include <condition_variable>
-#include <iostream>
 #include <memory>
 #include <fmt/compile.h>
 #include <fmt/format.h>
@@ -838,16 +837,18 @@ class Manager
             auto session_path = glib2::Value::Extract<DBus::Object::Path>(r, 0);
             if (session_path.empty())
             {
-                throw TunInterfaceException("Failed to lookup interface '"
-                                            + interface + "'");
+                throw TunInterfaceException(fmt::format(
+                    FMT_COMPILE("Failed to lookup interface '{}'"),
+                    interface));
             }
 
             return session_path;
         }
         catch (const DBus::Proxy::Exception &)
         {
-            throw TunInterfaceException("Failed to lookup interface '"
-                                        + interface + "'");
+            throw TunInterfaceException(fmt::format(
+                FMT_COMPILE("Failed to lookup interface '{}'"),
+                interface));
         }
     }
 

@@ -3,7 +3,7 @@
 //  SPDX-License-Identifier: AGPL-3.0-only
 //
 //  Copyright (C) 2024-  OpenVPN Inc <sales@openvpn.net>
-//  Copyright (C) 2024-  David Sommerseth <davids@openvpn.net>
+//  Copyright (C) 2024-  David Sommerseth <dazo@eurephia.org>
 
 /**
  *  @file tunnel-queue.hpp
@@ -128,8 +128,9 @@ const DBus::Object::Path NewTunnelQueue::AddTunnel(const std::string &config_pat
     }
     catch (const DBus::Exception &excp)
     {
-        log->Debug("EXCEPTION [" + std::string(__func__) + "]: "
-                   + std::string(excp.what()));
+        log->Debug("EXCEPTION [{}]: {}",
+                   __func__,
+                   excp.what());
         throw DBus::Exception(__func__,
                               "Could not start the VPN client");
     }
@@ -138,7 +139,6 @@ const DBus::Object::Path NewTunnelQueue::AddTunnel(const std::string &config_pat
 
 void NewTunnelQueue::process_registration(DBus::Signals::Event::Ptr event)
 {
-    // std::cerr << __func__ << ":: " << event << std::endl;
     try
     {
         glib2::Utils::checkParams(__func__, event->params, "(ssi)");
@@ -152,18 +152,20 @@ void NewTunnelQueue::process_registration(DBus::Signals::Event::Ptr event)
         auto rec = queue.extract(sesstok);
         if (rec.empty())
         {
-            log->LogCritical("Unknown session token received: " + sesstok);
+            log->LogCritical("Unknown session token received: {}", sesstok);
             return;
         }
         // Get access to the TunnelRecord object
         auto tunnel = rec.mapped();
 
-        log->Debug("RegistrationRequest: busname=" + busn
-                   + ", session_token=" + sesstok
-                   + ", backend_pid=" + std::to_string(be_pid)
-                   + ", session_path=" + tunnel->session_path
-                   + ", config_path=" + tunnel->config_path
-                   + ", owner=" + std::to_string(tunnel->owner));
+        log->Debug("RegistrationRequest: busname={}, session_token={}, backend_pid={}, "
+                   "session_path={}, config_path={}, owner={}",
+                   busn,
+                   sesstok,
+                   be_pid,
+                   tunnel->session_path,
+                   tunnel->config_path,
+                   tunnel->owner);
 
         auto cfgprx = OpenVPN3ConfigurationProxy(dbuscon, tunnel->config_path);
         std::string restart;
@@ -184,7 +186,7 @@ void NewTunnelQueue::process_registration(DBus::Signals::Event::Ptr event)
 
         if (restart == "on-failure")
         {
-            log->LogVerb1("Enabled backend process automatic restart mode: " + restart);
+            log->LogVerb1("Enabled backend process automatic restart mode: {}", restart);
             for (auto &&[path, object] : object_mgr->GetAllObjects())
             {
                 auto sess_object = std::dynamic_pointer_cast<Session>(object);
@@ -232,9 +234,9 @@ void NewTunnelQueue::process_registration(DBus::Signals::Event::Ptr event)
             }
             catch (const DBus::Exception &excp)
             {
-                log->LogCritical("Failed to move the session ownership from "
-                                 + lookup_username(session->GetOwner())
-                                 + " to " + lookup_username(cfgprx.GetOwner()));
+                log->LogCritical("Failed to move the session ownership from {} to {}",
+                                 lookup_username(session->GetOwner()),
+                                 lookup_username(cfgprx.GetOwner()));
             }
         }
 
@@ -265,18 +267,20 @@ void NewTunnelQueue::process_registration(DBus::Signals::Event::Ptr event)
                                EventType::SESS_CREATED,
                                tunnel->owner);
 
-            log->Debug("New session confirmed - session-token=" + sesstok
-                       + " client-bus-name=" + busn
-                       + " client-pid=" + std::to_string(be_pid)
-                       + " config-path=" + tunnel->config_path
-                       + " config-name=" + config_name
-                       + " session-path=" + tunnel->session_path);
+            log->Debug("New session confirmed - session-token={} client-bus-name={} client-pid={} "
+                       "config-path={} config-name={} session-path={} ",
+                       sesstok,
+                       busn,
+                       be_pid,
+                       tunnel->config_path,
+                       config_name,
+                       tunnel->session_path);
         }
         catch (const DBus::Proxy::Exception &excp)
         {
             log->LogCritical("Failed to complete session registration. "
-                             "Backend process stopped (pid "
-                             + std::to_string(be_pid) + ")");
+                             "Backend process stopped (pid {})",
+                             be_pid);
             be_client->Call(be_target, "ForceShutdown", nullptr, true);
             object_mgr->RemoveObject(session->GetPath());
         }
@@ -305,11 +309,10 @@ void NewTunnelQueue::process_registration(DBus::Signals::Event::Ptr event)
                             client_was_connected = (last_event.major == StatusMajor::CONNECTION
                                                     && last_event.minor == StatusMinor::CONN_CONNECTED);
 
-                            std::ostringstream msg;
-                            msg << "Session disappeared with last know state {" << last_event << "} "
-                                << ", session token: " + sesstoken
-                                << ", bus name: " << bus_name;
-                            log->LogCritical(msg.str());
+                            log->LogCritical("Session disappeared with last know state {{{}}}, session token: {}, bus name: {}",
+                                             last_event,
+                                             sesstoken,
+                                             bus_name);
                             break;
                         }
                     }
@@ -332,8 +335,9 @@ void NewTunnelQueue::process_registration(DBus::Signals::Event::Ptr event)
 
                             if (client_was_connected && secs - last_triggered > 90)
                             {
-                                log->LogVerb1("More than 90s have passed before the previously connected '" + bus_name
-                                              + "' process crashed, resetting the retry interval.");
+                                log->LogVerb1("More than 90s have passed before the previously connected '{}' "
+                                              "process crashed, resetting the retry interval.",
+                                              bus_name);
                                 retries = 1;
                             }
 
@@ -341,8 +345,8 @@ void NewTunnelQueue::process_registration(DBus::Signals::Event::Ptr event)
 
                             if (retries > 10)
                             {
-                                log->LogCritical("Will NOT try to restart backend process '" + bus_name
-                                                 + "': number of retries exceeded");
+                                log->LogCritical("Will NOT try to restart backend process '{}': number of retries exceeded",
+                                                 bus_name);
                             }
                             else
                             {
@@ -350,8 +354,9 @@ void NewTunnelQueue::process_registration(DBus::Signals::Event::Ptr event)
 
                                 ++retries;
 
-                                log->LogInfo("Will attempt to restart backend process '" + bus_name
-                                             + "' in " + std::to_string(seconds_to_restart) + "s");
+                                log->LogInfo("Will attempt to restart backend process '{}' in {}s",
+                                             bus_name,
+                                             seconds_to_restart);
 
                                 timer.expires_after(std::chrono::seconds(seconds_to_restart));
                                 timer.async_wait([this, config_path, owner, session_path](const asio::error_code &error)
@@ -365,8 +370,9 @@ void NewTunnelQueue::process_registration(DBus::Signals::Event::Ptr event)
                         }
                     }
 
-                    log->Debug("Bus name '" + bus_name + "' disappeared, session "
-                               + (session_exists ? "exists" : "doesn't exist"));
+                    log->Debug("Bus name '{}' disappeared, session {}",
+                               bus_name,
+                               (session_exists ? "exists" : "doesn't exist"));
 
                     // We can't just erase the current backend watcher, since we're in the
                     // middle of using it. It needs to be cleaned up later, so just mark it
@@ -397,11 +403,11 @@ void NewTunnelQueue::process_registration(DBus::Signals::Event::Ptr event)
     }
     catch (const DBus::Exception &excp)
     {
-        log->LogCritical("DBus::Exception - " + std::string(excp.GetRawError()));
+        log->LogCritical("DBus::Exception - {}", excp.GetRawError());
     }
     catch (const std::exception &e)
     {
-        log->LogCritical("EXCEPTION: " + std::string(e.what()));
+        log->LogCritical("EXCEPTION: {}", e.what());
     }
 }
 

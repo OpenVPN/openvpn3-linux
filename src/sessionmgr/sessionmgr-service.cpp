@@ -3,7 +3,7 @@
 //  SPDX-License-Identifier: AGPL-3.0-only
 //
 //  Copyright (C) 2017-  OpenVPN Inc <sales@openvpn.net>
-//  Copyright (C) 2017-  David Sommerseth <davids@openvpn.net>
+//  Copyright (C) 2017-  David Sommerseth <dazo@eurephia.org>
 //  Copyright (C) 2018-  Arne Schwabe <arne@openvpn.net>
 //  Copyright (C) 2018-  Lev Stipakov <lev@openvpn.net>
 //
@@ -321,8 +321,9 @@ void Service::BusNameAcquired(const std::string &busname)
 
 void Service::BusNameLost(const std::string &busname)
 {
-    throw DBus::Service::Exception("openvpn3-service-sessions lost the '"
-                                   + busname + "' registration on the D-Bus");
+    throw DBus::Service::Exception(fmt::format(
+        FMT_COMPILE("openvpn3-service-sessions lost the '{}' registration on the D-Bus"),
+        busname));
 }
 
 

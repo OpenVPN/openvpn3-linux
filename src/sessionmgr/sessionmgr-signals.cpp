@@ -88,8 +88,9 @@ bool SessionManagerEvent::Send(const std::string &path,
     }
     catch (const DBus::Signals::Exception &ex)
     {
-        std::cerr << "SessionManagerEvent::Send() EXCEPTION:"
-                  << ex.what() << std::endl;
+        fmt::print(stderr,
+                   FMT_COMPILE("SessionManagerEvent::Send() EXCEPTION: {}\n"),
+                   ex.what());
     }
     return false;
 }

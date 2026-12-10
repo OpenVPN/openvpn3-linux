@@ -113,9 +113,7 @@ class Event
     friend std::ostream &operator<<(std::ostream &os,
                                     const Event &e)
     {
-        return os << TypeStr(e.type)
-                  << "; owner: " << std::to_string(e.owner)
-                  << ", path: " << e.path;
+        return os << e.str();
     }
 
 
@@ -149,3 +147,13 @@ inline std::ostream &operator<<(std::ostream &os, const SessionManager::EventTyp
 {
     return os << static_cast<uint16_t>(obj);
 }
+
+template <>
+struct fmt::formatter<SessionManager::Event> : fmt::ostream_formatter
+{
+};
+
+template <>
+struct fmt::formatter<SessionManager::EventType> : fmt::ostream_formatter
+{
+};

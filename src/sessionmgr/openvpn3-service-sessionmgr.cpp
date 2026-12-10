@@ -2,10 +2,13 @@
 //
 //  SPDX-License-Identifier: AGPL-3.0-only
 //
-//  Copyright (C) 2017 - 2023  OpenVPN Inc <sales@openvpn.net>
-//  Copyright (C) 2017 - 2023  David Sommerseth <davids@openvpn.net>
+//  Copyright (C) 2017-  OpenVPN Inc <sales@openvpn.net>
+//  Copyright (C) 2017-  David Sommerseth <dazo@eurephia.org>
 //
 
+#include <iostream>
+#include <fmt/compile.h>
+#include <fmt/printf.h>
 #include <gdbuspp/connection.hpp>
 #include <gdbuspp/service.hpp>
 #include <glib-unix.h>
@@ -25,7 +28,7 @@ using namespace openvpn;
 
 static int session_manager(ParsedArgs::Ptr args)
 {
-    std::cout << get_program_version(args->GetArgv0()) << std::endl;
+    fmt::print(FMT_COMPILE("{}\n"), get_program_version(args->GetArgv0()));
 
     // Enable automatic shutdown if the config manager is
     // idling for 1 minute or more.  By idling, it means
@@ -105,18 +108,19 @@ int main(int argc, char **argv)
     }
     catch (const LogServiceProxyException &excp)
     {
-        std::cout << "** ERROR ** " << excp.what() << std::endl;
-        std::cout << "            " << excp.debug_details() << std::endl;
+        fmt::print(FMT_COMPILE("** ERROR ** {}\n            {}\n"),
+                   excp.what(),
+                   excp.debug_details());
         return 2;
     }
     catch (const CommandException &excp)
     {
-        std::cout << excp.what() << std::endl;
+        fmt::print(FMT_COMPILE("{}\n"), excp.what());
         return 2;
     }
     catch (const std::exception &excp)
     {
-        std::cout << "** ERROR **" << excp.what() << std::endl;
+        fmt::print(FMT_COMPILE("** ERROR ** {}\n"), excp.what());
         return 2;
     }
 }
