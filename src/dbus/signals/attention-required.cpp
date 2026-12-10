@@ -13,7 +13,8 @@
  *
  */
 
-#include <iostream>
+#include <fmt/compile.h>
+#include <fmt/printf.h>
 #include "attention-required.hpp"
 
 
@@ -52,8 +53,9 @@ void AttentionRequired::Subscribe(DBus::Signals::Target::Ptr subscr_tgt)
                                   }
                                   catch (const DBus::Exception &ex)
                                   {
-                                      std::cerr << "AttentionReq EXCEPTION:"
-                                                << ex.what() << std::endl;
+                                      fmt::print(stderr,
+                                                 FMT_COMPILE("AttentionReq EXCEPTION: {}\n"),
+                                                 ex.what());
                                   }
                               });
 
@@ -70,8 +72,9 @@ bool AttentionRequired::Send(Events::AttentionReq &event) const
     }
     catch (const DBus::Signals::Exception &ex)
     {
-        std::cerr << "AttentionReq::Send() EXCEPTION:"
-                  << ex.what() << std::endl;
+        fmt::print(stderr,
+                   FMT_COMPILE("AttentionReq::Send() EXCEPTION: {}\n"),
+                   ex.what());
     }
     return false;
 }

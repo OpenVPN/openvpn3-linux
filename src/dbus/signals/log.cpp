@@ -12,6 +12,8 @@
  * @brief Provides helper classes handling Log D-Bus signals
  */
 
+#include <fmt/compile.h>
+#include <fmt/printf.h>
 #include <gdbuspp/signals/event.hpp>
 
 #include "log.hpp"
@@ -41,8 +43,9 @@ Log::Log(DBus::Signals::Emit::Ptr emitter,
                               }
                               catch (const DBus::Exception &ex)
                               {
-                                  std::cerr << "Log EXCEPTION:"
-                                            << ex.what() << std::endl;
+                                  fmt::print(stderr,
+                                             FMT_COMPILE("Log EXCEPTION: {}\n"),
+                                             ex.what());
                               }
                           });
     }
@@ -64,8 +67,9 @@ bool Log::Send(const Events::Log &logev) noexcept
     }
     catch (const DBus::Signals::Exception &ex)
     {
-        std::cerr << "Log::Send() EXCEPTION:"
-                  << ex.what() << std::endl;
+        fmt::print(stderr,
+                   FMT_COMPILE("Log::Send() EXCEPTION: {}\n"),
+                   ex.what());
     }
     return false;
 }

@@ -13,7 +13,8 @@
  */
 
 
-#include <iostream>
+#include <fmt/compile.h>
+#include <fmt/printf.h>
 #include "statuschange.hpp"
 
 
@@ -55,8 +56,9 @@ void StatusChange::Subscribe(DBus::Signals::Target::Ptr subscr_tgt)
                                   }
                                   catch (const DBus::Exception &ex)
                                   {
-                                      std::cerr << "StatusChange EXCEPTION:"
-                                                << ex.what() << std::endl;
+                                      fmt::print(stderr,
+                                                 FMT_COMPILE("StatusChange EXCEPTION: {}\n"),
+                                                 ex.what());
                                   }
                               });
 
@@ -80,8 +82,9 @@ bool StatusChange::Send(const Events::Status &stch) noexcept
     }
     catch (const DBus::Signals::Exception &ex)
     {
-        std::cerr << "StatusChange::Send() EXCEPTION:"
-                  << ex.what() << std::endl;
+        fmt::print(stderr,
+                   FMT_COMPILE("StatusChange::Send() EXCEPTION: {}\n"),
+                   ex.what());
     }
     return false;
 }
