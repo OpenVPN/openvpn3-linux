@@ -96,7 +96,7 @@ class Event
      * @return  Returns a std::string of the representation of EventType
      */
     static std::string TypeStr(const EventType type,
-                                     bool tech_form = false) noexcept;
+                               bool tech_form = false) noexcept;
 
     /**
      *  Get the proper D-Bus signal introspection data

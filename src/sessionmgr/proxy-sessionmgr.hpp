@@ -731,8 +731,7 @@ class Manager
         {
             throw SessionManager::Proxy::Exception(fmt::format(
                 FMT_COMPILE("Failed to start new tunnel:{}"),
-                excp.GetRawError()
-            ));
+                excp.GetRawError()));
         }
     }
 
