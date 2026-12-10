@@ -281,4 +281,57 @@ TEST(NetCfgChangeEvent, FilterMaskList)
 }
 
 
+TEST(NetCfgChangeType, TypeStr_human_form)
+{
+    const std::vector<std::pair<NetCfgChangeType, std::string>> cases = {
+        {NetCfgChangeType::UNSET, "[UNSET]"},
+        {NetCfgChangeType::DEVICE_ADDED, "Device Added"},
+        {NetCfgChangeType::DEVICE_REMOVED, "Device Removed"},
+        {NetCfgChangeType::IPADDR_ADDED, "IP Address Added"},
+        {NetCfgChangeType::IPADDR_REMOVED, "IP Address Removed"},
+        {NetCfgChangeType::ROUTE_ADDED, "Route Added"},
+        {NetCfgChangeType::ROUTE_REMOVED, "Route Removed"},
+        {NetCfgChangeType::ROUTE_EXCLUDED, "Route Excluded"},
+        {NetCfgChangeType::DNS_SERVER_ADDED, "DNS Server Added"},
+        {NetCfgChangeType::DNS_SERVER_REMOVED, "DNS Server Removed"},
+        {NetCfgChangeType::DNS_SEARCH_ADDED, "DNS Search domain Added"},
+        {NetCfgChangeType::DNS_SEARCH_REMOVED, "DNS Search domain Removed"},
+    };
+
+    for (const auto &[type, expected] : cases)
+    {
+        EXPECT_EQ(NetCfgChangeEvent::TypeStr(type), expected);
+    }
+
+    EXPECT_EQ(NetCfgChangeEvent::TypeStr(static_cast<NetCfgChangeType>(123)),
+              "[UNKNOWN: 123]");
+}
+
+
+TEST(NetCfgChangeType, TypeStr_technical_form)
+{
+    const std::vector<std::pair<NetCfgChangeType, std::string>> cases = {
+        {NetCfgChangeType::UNSET, "[UNSET]"},
+        {NetCfgChangeType::DEVICE_ADDED, "DEVICE_ADDED"},
+        {NetCfgChangeType::DEVICE_REMOVED, "DEVICE_REMOVED"},
+        {NetCfgChangeType::IPADDR_ADDED, "IPADDR_ADDED"},
+        {NetCfgChangeType::IPADDR_REMOVED, "IPADDR_REMOVED"},
+        {NetCfgChangeType::ROUTE_ADDED, "ROUTE_ADDED"},
+        {NetCfgChangeType::ROUTE_REMOVED, "ROUTE_REMOVED"},
+        {NetCfgChangeType::ROUTE_EXCLUDED, "ROUTE_EXCLUDED"},
+        {NetCfgChangeType::DNS_SERVER_ADDED, "DNS_SERVER_ADDED"},
+        {NetCfgChangeType::DNS_SERVER_REMOVED, "DNS_SERVER_REMOVED"},
+        {NetCfgChangeType::DNS_SEARCH_ADDED, "DNS_SEARCH_ADDED"},
+        {NetCfgChangeType::DNS_SEARCH_REMOVED, "DNS_SEARCH_REMOVED"},
+    };
+
+    for (const auto &[type, expected] : cases)
+    {
+        EXPECT_EQ(NetCfgChangeEvent::TypeStr(type, true), expected);
+    }
+
+    EXPECT_EQ(NetCfgChangeEvent::TypeStr(static_cast<NetCfgChangeType>(255), true),
+              "[UNKNOWN: 255]");
+}
+
 } // namespace unittest
