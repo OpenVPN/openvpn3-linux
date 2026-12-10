@@ -13,7 +13,6 @@
  */
 
 
-#include <sstream>
 #include <string>
 #include <vector>
 #include <sys/stat.h>
@@ -40,7 +39,7 @@ SystemdResolved::SystemdResolved(DBus::Connection::Ptr dbc)
 
 std::string SystemdResolved::GetBackendInfo() const noexcept
 {
-    return std::string("systemd-resolved DNS configuration backend");
+    return "systemd-resolved DNS configuration backend";
 }
 
 
@@ -63,10 +62,9 @@ void SystemdResolved::Apply(const ResolverSettings::Ptr settings)
     }
     catch (const resolved::Exception &excp)
     {
-        std::ostringstream err;
-        err << "No link device available in systemd-resolved for "
-            << settings->GetDeviceName() << ": " << excp.what();
-        throw NetCfgException(err.str());
+        throw NetCfgException("No link device available in systemd-resolved for {}: {}",
+                              settings->GetDeviceName(),
+                              excp.what());
     }
 
     auto upd = SystemdResolved::updateQueueEntry::Create(link,
@@ -143,11 +141,11 @@ void SystemdResolved::Commit(NetCfgSignals::Ptr signal)
                 //
                 //  Commit the requested DNS resolver setup changes
                 //
-                signal->LogVerb2("systemd-resolved: [" + upd->link->GetPath()
-                                 + "] Committing DNS servers");
+                signal->LogVerb2("systemd-resolved: [{}] Committing DNS servers",
+                                 upd->link->GetPath());
                 applied_servers = upd->link->SetDNSServers(upd->resolvers);
-                signal->LogVerb2("systemd-resolved: [" + upd->link->GetPath()
-                                 + "] Committing DNS search domains");
+                signal->LogVerb2("systemd-resolved: [{}] Committing DNS search domains",
+                                 upd->link->GetPath());
                 applied_search = upd->link->SetDomains(upd->search);
 
                 if (feat_dns_default_route)
@@ -173,7 +171,7 @@ void SystemdResolved::Commit(NetCfgSignals::Ptr signal)
             {
                 for (const auto &err : errors)
                 {
-                    signal->LogCritical("systemd-resolved: " + err.str());
+                    signal->LogCritical("systemd-resolved: {}", err.str());
                     if ("SetDNS" == err.method)
                     {
                         error_servers = true;
@@ -220,12 +218,12 @@ void SystemdResolved::Commit(NetCfgSignals::Ptr signal)
         }
         catch (const DBus::Exception &excp)
         {
-            signal->LogCritical("systemd-resolved: " + std::string(excp.what()));
+            signal->LogCritical("systemd-resolved: {}", excp.what());
             upd->disabled = true;
         }
         catch (const std::exception &excp)
         {
-            signal->LogError("systemd-resolved: " + std::string(excp.what()));
+            signal->LogError("systemd-resolved: {}", excp.what());
             upd->disabled = true;
         }
         upd.reset();
@@ -260,9 +258,9 @@ void SystemdResolved::configure_dnssec(const openvpn::DnsServer::Security &dnsse
     if (!mode.empty())
     {
         link->SetDNSSEC(mode);
-        signals->LogVerb2("systemd-resolved: ["
-                          + link->GetPath()
-                          + "] DNSSEC mode set to " + mode);
+        signals->LogVerb2("systemd-resolved: [{}] DNSSEC mode set to {}",
+                          link->GetPath(),
+                          mode);
     }
 }
 
@@ -276,9 +274,8 @@ void SystemdResolved::configure_transport(const openvpn::DnsServer::Transport &d
     switch (dns_transport)
     {
     case openvpn::DnsServer::Transport::HTTPS:
-        signals->LogWarn("systemd-resolved: ["
-                         + link->GetPath()
-                         + "] DNS-over-HTTP is not supported");
+        signals->LogWarn("systemd-resolved: [{}] DNS-over-HTTP is not supported",
+                         link->GetPath());
         break;
     case openvpn::DnsServer::Transport::Plain:
         transport = "no";
@@ -302,9 +299,9 @@ void SystemdResolved::configure_transport(const openvpn::DnsServer::Transport &d
             try
             {
                 link->SetDNSOverTLS(transport);
-                signals->LogVerb2("systemd-resolved: "
-                                  "Set DNSOverTLS to '"
-                                  + transport + "'");
+                signals->LogVerb2("systemd-resolved: [{}] DNSoverTLS set to '{}'",
+                                  link->GetPath(),
+                                  transport);
                 done = true;
             }
             catch (const resolved::Exception &excp)
@@ -316,9 +313,9 @@ void SystemdResolved::configure_transport(const openvpn::DnsServer::Transport &d
                     {
                         done = true;
                         signals->LogError(
-                            "systemd-resolved: Failed to set DNSOverTLS"
-                            " to '"
-                            + transport + "'");
+                            "systemd-resolved: [{}] Failed to set DNSOverTLS to '{}'",
+                            link->GetPath(),
+                            transport);
                     }
                     else
                     {
@@ -335,8 +332,8 @@ void SystemdResolved::configure_transport(const openvpn::DnsServer::Transport &d
                 {
                     done = true;
                     signals->LogError(
-                        "systemd-resolved: Failed to set DNS transport: "
-                        + std::string(excp.what()));
+                        "systemd-resolved: Failed to set DNS transport: {}",
+                        excp.what());
                 }
             }
         }

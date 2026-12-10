@@ -13,7 +13,6 @@
  */
 
 #include <cstdint>
-#include <sstream>
 #include <gdbuspp/credentials/exceptions.hpp>
 #include <gdbuspp/credentials/query.hpp>
 #include <gdbuspp/glib2/utils.hpp>
@@ -88,8 +87,8 @@ void NetCfgSubscriptions::Unsubscribe(const std::string &subscriber)
 {
     if (subscriptions.find(subscriber) == subscriptions.end())
     {
-        throw NetCfgException("Subscription not found for '"
-                              + subscriber + "'");
+        throw NetCfgException("Subscription not found for '{}'",
+                              subscriber);
     }
     subscriptions.erase(subscriber);
     subscr_owners.erase(subscriber);
@@ -110,7 +109,6 @@ GVariant *NetCfgSubscriptions::List()
     {
         glib2::Builder::Add(bld, subscription_id);
         glib2::Builder::Add(bld, filter_mask);
-
     }
     return glib2::Builder::Finish(bld);
 }
@@ -155,10 +153,9 @@ void NetCfgSubscriptions::method_name_subscribe(DBus::Object::Method::Arguments:
     uint32_t filter_flags = glib2::Value::Extract<uint32_t>(params, 0);
     Subscribe(sender, filter_flags);
 
-    std::stringstream msg;
-    msg << "New subscription: '" << sender << "' => "
-        << NetCfgChangeEvent::FilterMaskStr(filter_flags, true);
-    signals->LogVerb2(msg.str());
+    signals->LogVerb2("New subscription: '{}' => ",
+                      sender,
+                      NetCfgChangeEvent::FilterMaskStr(filter_flags, true));
 }
 
 
@@ -193,7 +190,7 @@ void NetCfgSubscriptions::method_name_unsubscribe(DBus::Object::Method::Argument
     }
 
     Unsubscribe(subscr_key);
-    signals->LogVerb2("Unsubscribed subscription: '" + subscr_key + "'");
+    signals->LogVerb2("Unsubscribed subscription: '{}'", subscr_key);
 }
 
 

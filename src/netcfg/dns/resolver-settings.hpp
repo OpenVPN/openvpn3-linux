@@ -16,7 +16,6 @@
 #pragma once
 
 #include <memory>
-#include <sstream>
 #include <vector>
 #include <fmt/ostream.h>
 
@@ -329,6 +328,20 @@ class ResolverSettings
     std::string GetDNSTransport_string() const;
 
     /**
+     *  Provides a readable string representation of resolver settings.
+     *
+     * @return Returns a decoded ResolverSettings string
+     */
+    std::string str() const;
+
+    /**
+     *  Provides a readable string representation of resolver settings.
+     *
+     */
+    operator std::string() const;
+
+
+    /**
      *  Makes it possible to write ResolverSettings in a readable format
      *  via iostreams, such as 'std::cout << rs', where rs is a
      *  ResolverSettings object.
@@ -342,42 +355,7 @@ class ResolverSettings
     friend std::ostream &operator<<(std::ostream &os,
                                     const ResolverSettings::Ptr rs)
     {
-        if ((rs->name_servers.empty() && rs->search_domains.empty())
-            || rs->prepare_removal)
-        {
-            return os << "(No DNS resolver settings)";
-        }
-
-        if (!rs->enabled)
-        {
-            return os << "(Settings not enabled)";
-        }
-        std::stringstream s;
-        if (rs->name_servers.size() > 0)
-        {
-            s << "DNS resolvers: ";
-            bool first = true;
-            for (const auto &r : rs->name_servers)
-            {
-                s << (!first ? ", " : "") << r;
-                first = false;
-            }
-        }
-        if (rs->search_domains.size() > 0)
-        {
-            if (s.str().size() > 0)
-            {
-                s << " - ";
-            }
-            s << "Search domains: ";
-            bool first = true;
-            for (const auto &sd : rs->search_domains)
-            {
-                s << (!first ? ", " : "") << sd;
-                first = false;
-            }
-        }
-        return os << s.str();
+        return os << rs->str();
     }
 
 

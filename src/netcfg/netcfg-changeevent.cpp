@@ -26,8 +26,7 @@ NetCfgChangeEvent::NetCfgChangeEvent(GVariant *params)
     std::string g_type = glib2::DataType::Extract(params);
     if ("(usa{ss})" != g_type)
     {
-        throw NetCfgException(std::string("Invalid GVariant data type: ")
-                              + g_type);
+        throw NetCfgException("Invalid GVariant data type: {}", g_type);
     }
 
     type = glib2::Value::Extract<NetCfgChangeType>(params, 0);

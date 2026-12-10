@@ -14,6 +14,7 @@
 
 #pragma once
 
+#include <fmt/format.h>
 #include <exception>
 #include <string>
 
@@ -26,6 +27,15 @@ class Exception : public std::exception
         : errmsg(err)
     {
     }
+
+
+    template <typename... Args>
+        requires(sizeof...(Args) >= 1)
+    Exception(fmt::format_string<Args...> fmtstr, Args &&...args)
+        : errmsg(fmt::format(fmtstr, std::forward<Args>(args)...))
+    {
+    }
+
 
     virtual const char *what() const noexcept
     {

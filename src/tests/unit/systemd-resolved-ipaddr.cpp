@@ -214,7 +214,7 @@ TEST(resolved_IPAddress, method_str)
     g_variant_unref(ipv4);
 
     IPAddress parsed_correct_ipv6(TestData::Correct::ipv6_str);
-    EXPECT_STREQ(parsed_correct_ipv6.str().c_str(), "fd15:53b6:dead:0000:0000:0000:0000:0002");
+    EXPECT_STREQ(parsed_correct_ipv6.str().c_str(), "fd15:53b6:dead::2");
 }
 
 

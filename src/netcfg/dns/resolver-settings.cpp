@@ -19,6 +19,9 @@
 #include <algorithm>
 #include <string>
 #include <vector>
+#include <fmt/compile.h>
+#include <fmt/format.h>
+#include <fmt/ranges.h>
 #include <glib.h>
 #include <gio/gio.h>
 #include <gdbuspp/glib2/utils.hpp>
@@ -234,7 +237,7 @@ std::string ResolverSettings::SetDNSScope(GVariant *params)
     std::string params_type = glib2::DataType::Extract(params);
     if ("s" != params_type)
     {
-        throw NetCfgException("[SetDNSScope] Invalid D-Bus data type: " + params_type);
+        throw NetCfgException("[SetDNSScope] Invalid D-Bus data type: {}", params_type);
     }
 
     std::string recv_scope = glib2::Value::Get<std::string>(params);
@@ -248,8 +251,8 @@ std::string ResolverSettings::SetDNSScope(GVariant *params)
         scope = DNS::Scope::TUNNEL;
         return recv_scope;
     }
-    throw NetCfgException("[SetDNSScope] Invalid DNS Scope value: "
-                          + filter_ctrl_chars(recv_scope, true));
+    throw NetCfgException("[SetDNSScope] Invalid DNS Scope value: {}",
+                          filter_ctrl_chars(recv_scope, true));
 }
 
 
@@ -325,7 +328,7 @@ std::string ResolverSettings::AddNameServers(GVariant *params)
         {
             name_servers.push_back(srv);
         }
-        ret += (!ret.empty() ? ", " : "") + srv;
+        ret.append(!ret.empty() ? ", " : "").append(srv);
     }
     return ret;
 }
@@ -377,8 +380,8 @@ openvpn::DnsServer::Security ResolverSettings::SetDNSSEC(GVariant *params)
     }
     else
     {
-        throw NetCfgException("[SetDNSSEC] Invalid DNSSEC mode: '"
-                              + filter_ctrl_chars(mode, true) + "'");
+        throw NetCfgException("[SetDNSSEC] Invalid DNSSEC mode: '{}'",
+                              filter_ctrl_chars(mode, true));
     }
     return dnssec_mode;
 }
@@ -407,11 +410,51 @@ openvpn::DnsServer::Transport ResolverSettings::SetDNSTransport(GVariant *params
     }
     else
     {
-        throw NetCfgException("[SetDNSTransport] Invalid DNS transport mode: '"
-                              + filter_ctrl_chars(mode, true) + "'");
+        throw NetCfgException("[SetDNSTransport] Invalid DNS transport mode: '{}'",
+                              filter_ctrl_chars(mode, true));
     }
     return dns_transport;
 }
+
+
+std::string ResolverSettings::str() const
+{
+    if ((name_servers.empty() && search_domains.empty()) || prepare_removal)
+    {
+        return "(No DNS resolver settings)";
+    }
+
+    if (!enabled)
+    {
+        return "(Settings not enabled)";
+    }
+
+    std::string ret;
+    if (!name_servers.empty())
+    {
+        ret = fmt::format(FMT_COMPILE("DNS resolvers: {}"),
+                          fmt::join(name_servers, ", "));
+    }
+
+    if (!search_domains.empty())
+    {
+        if (!ret.empty())
+        {
+            ret.append(" - ");
+        }
+        ret.append(fmt::format(FMT_COMPILE("Search domains: {}"),
+                               fmt::join(search_domains, ", ")));
+    }
+
+    return ret;
+}
+
+
+ResolverSettings::operator std::string() const
+{
+    return str();
+}
+
 
 } // namespace DNS
 } // namespace NetCfg

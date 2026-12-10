@@ -52,8 +52,8 @@ Manager::Manager(DBus::Connection::Ptr dbuscon_)
         if (!srvc->CheckServiceAvail(Constants::GenServiceName("netcfg")))
         {
             throw NetCfgProxyException("Init",
-                                       "Could not reach "
-                                           + Constants::GenServiceName("netcfg"));
+                                       "Could not reach {}",
+                                       Constants::GenServiceName("netcfg"));
         }
         proxy = DBus::Proxy::Client::Create(dbuscon, Constants::GenServiceName("netcfg"));
         tgt_mgr = DBus::Proxy::TargetPreset::Create(Constants::GenPath("netcfg"),
@@ -64,8 +64,8 @@ Manager::Manager(DBus::Connection::Ptr dbuscon_)
     }
     catch (const DBus::Exception &)
     {
-        throw NetCfgProxyException(
-            "Init", "Could not connect to net.openvpn.v3.netcfg service");
+        throw NetCfgProxyException("Init",
+                                   "Could not connect to net.openvpn.v3.netcfg service");
     }
 }
 
@@ -278,7 +278,6 @@ NetCfgSubscriptions::NetCfgNotifSubscriptions Manager::NotificationSubscriberLis
 
             subscriptions.insert(NetCfgSubscriptions::NetCfgNotifSubscriptions::
                                      value_type(busname, filter_mask));
-
         };
         glib2::Value::IterateArray(res, record_parser);
         g_variant_unref(res);

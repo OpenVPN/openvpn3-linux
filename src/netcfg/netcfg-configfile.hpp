@@ -16,6 +16,7 @@
 #pragma once
 
 #include <memory>
+#include <fmt/ostream.h>
 #include "common/configfileparser.hpp"
 
 using namespace Configuration;
@@ -52,4 +53,10 @@ class NetCfgConfigFile : public virtual Configuration::File
             // clang-format on
         };
     }
+};
+
+
+template<>
+struct fmt::formatter<NetCfgConfigFile> : fmt::ostream_formatter
+{
 };

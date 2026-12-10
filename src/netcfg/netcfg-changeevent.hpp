@@ -16,10 +16,12 @@
 
 #pragma once
 
+#include <fmt/compile.h>
+#include <fmt/format.h>
+#include <fmt/ranges.h>
+#include <fmt/ostream.h>
+#include <ostream>
 #include <vector>
-#include <sstream>
-#include <glib.h>
-#include <gdbuspp/glib2/utils.hpp>
 #include <gdbuspp/signals/group.hpp>
 
 #include "netcfg-exception.hpp"
@@ -46,7 +48,7 @@ struct NetCfgChangeEvent
     }
 
 
-    static std::string TypeStr(const NetCfgChangeType &type,
+    static std::string TypeStr(NetCfgChangeType type,
                                bool tech_form = false) noexcept
     {
         switch (type)
@@ -76,7 +78,7 @@ struct NetCfgChangeEvent
         case NetCfgChangeType::DNS_SEARCH_REMOVED:
             return (tech_form ? "DNS_SEARCH_REMOVED" : "DNS Search domain Removed");
         default:
-            return "[UNKNOWN: " + std::to_string((uint8_t)type) + "]";
+            return fmt::format(FMT_COMPILE("[UNKNOWN: {}]"), type);
         }
     }
 
@@ -86,16 +88,13 @@ struct NetCfgChangeEvent
     {
         std::vector<std::string> ret;
 
-        for (uint32_t i = 0; i < 16; ++i)
+        uint32_t msk = mask;
+        while (msk != 0)
         {
-            uint32_t flag = 1 << i;
-            NetCfgChangeType t = (NetCfgChangeType)(flag);
-            if (flag & mask)
-            {
-                ret.push_back(TypeStr(t, tech_form));
-            }
+            const uint32_t flag = msk & (~msk + 1); // isolates the lowest active bit
+            ret.push_back(TypeStr(static_cast<NetCfgChangeType>(flag), tech_form));
+            msk &= ~flag; // clears the processed bit from the work mask
         }
-
         return ret;
     }
 
@@ -104,15 +103,8 @@ struct NetCfgChangeEvent
                                      bool tech_form = false,
                                      const std::string &separator = ", ")
     {
-        std::stringstream buf;
-        bool first_done = false;
-        for (const auto &t : FilterMaskList(mask, tech_form))
-        {
-            buf << (first_done ? separator : "") << t;
-            first_done = true;
-        }
-        std::string ret(buf.str());
-        return ret;
+        return fmt::format(FMT_COMPILE("{}"),
+                           fmt::join(FilterMaskList(mask, tech_form), separator));
     }
 
 
@@ -137,17 +129,16 @@ struct NetCfgChangeEvent
             return os << "(Empty Network Change Event)";
         }
 
-        std::stringstream detstr;
-        bool beginning = true;
-        for (const auto &kv : s.details)
+        std::vector<std::string> det;
+        for (const auto &[k, v] : s.details)
         {
-            detstr << (beginning ? ": " : ", ")
-                   << kv.first << "='" << kv.second << "'";
-            beginning = false;
+            det.emplace_back(std::string(k).append("='").append(v).append("'"));
         }
-        return os << "Device " << s.device
-                  << " - " << TypeStr(s.type)
-                  << detstr.str();
+
+        return os << fmt::format(FMT_COMPILE("Device {} - {}: {}"),
+                                 s.device,
+                                 TypeStr(s.type),
+                                 fmt::join(det, ", "));
     }
 
     bool operator==(const NetCfgChangeEvent &compare) const;
@@ -157,4 +148,10 @@ struct NetCfgChangeEvent
     NetCfgChangeType type;
     std::string device;
     NetCfgChangeDetails details;
+};
+
+
+template <>
+struct fmt::formatter<NetCfgChangeEvent> : fmt::ostream_formatter
+{
 };

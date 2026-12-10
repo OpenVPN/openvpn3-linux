@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <fmt/format.h>
 #include <string>
 #include <exception>
 #include <gdbuspp/object/method.hpp>
@@ -28,6 +29,14 @@ class NetCfgException : public DBus::Object::Method::Exception
   public:
     NetCfgException(const std::string &err)
         : DBus::Object::Method::Exception(err)
+    {
+        error_domain = "net.openvpn.v3.netcfg.error";
+    }
+
+    template <typename... Args>
+        requires(sizeof...(Args) >= 1)
+    NetCfgException(fmt::format_string<Args...> fmtstr, Args &&...args)
+        : DBus::Object::Method::Exception(fmt::format(fmtstr, std::forward<Args>(args)...))
     {
         error_domain = "net.openvpn.v3.netcfg.error";
     }
@@ -47,7 +56,7 @@ class NetCfgDeviceException : public DBus::Object::Method::Exception
           errormsg(errmsg)
     {
         error_domain = "net.openvpn.v3.netcfg.device.error";
-        user_error = device_name + ": " + errormsg;
+        user_error = device_name.append(": ").append(errormsg);
     }
 
     const char *what() const noexcept override
@@ -77,8 +86,18 @@ class NetCfgProxyException : public DBus::Proxy::Exception
           method(meth), errormsg(err)
     {
         error_domain = "net.openvpn.v3.netcfg.proxy";
-        user_error = method + "(): " + errormsg;
+        user_error = method.append("(): ").append(errormsg);
     }
+
+    template <typename... Args>
+        requires(sizeof...(Args) >= 1)
+    NetCfgProxyException(fmt::format_string<Args...> fmtstr, Args &&...args)
+        : DBus::Proxy::Exception(fmt::format(fmtstr, std::forward<Args>(args)...))
+    {
+        error_domain = "net.openvpn.v3.netcfg.proxy";
+        user_error = method.append("(): ").append(errormsg);
+    }
+
 
     ~NetCfgProxyException() override = default;
 

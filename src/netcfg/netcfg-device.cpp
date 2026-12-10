@@ -3,7 +3,7 @@
 //  SPDX-License-Identifier: AGPL-3.0-only
 //
 //  Copyright (C) 2018-  OpenVPN Inc <sales@openvpn.net>
-//  Copyright (C) 2018-  David Sommerseth <davids@openvpn.net>
+//  Copyright (C) 2018-  David Sommerseth <dazo@eurephia.org>
 //  Copyright (C) 2018-  Arne Schwabe <arne@openvpn.net>
 //  Copyright (C) 2019-  Lev Stipakov <lev@openvpn.net>
 //  Copyright (C) 2021-  Antonio Quartulli <antonio@openvpn.net>
@@ -110,8 +110,8 @@ NetCfgDevice::NetCfgDevice(DBus::Connection::Ptr dbuscon_,
             }
             std::string scope = dnsconfig->SetDNSScope(value);
             signals->DebugDevice(device_name,
-                                 "Changed DNS resolver scope to '"
-                                     + scope + "'");
+                                 "Changed DNS resolver scope to '{}'",
+                                 scope);
             auto upd = prop.PrepareUpdate();
             upd->AddValue(scope);
             return upd;
@@ -272,7 +272,7 @@ NetCfgDevice::NetCfgDevice(DBus::Connection::Ptr dbuscon_,
                   this->method_destroy(args);
               });
 
-    signals->LogVerb2("Network device '" + device_name + "' prepared");
+    signals->LogVerb2("Network device '{}' prepared", device_name);
 }
 
 
@@ -302,7 +302,8 @@ std::string NetCfgDevice::get_device_name() const noexcept
 void NetCfgDevice::set_device_name(const std::string &devnam) noexcept
 {
     signals->DebugDevice(devnam,
-                         "Device name changed from '" + device_name + "'");
+                         "Device name changed from '{}'",
+                         device_name);
     device_name = devnam;
 }
 
@@ -322,10 +323,11 @@ void NetCfgDevice::method_add_ip_address(GVariant *params)
     std::string gateway = filter_ctrl_chars(glib2::Value::Extract<std::string>(params, 2), true);
     bool ipv6 = glib2::Value::Extract<bool>(params, 3);
 
-    signals->LogInfo(std::string("Adding IP Address ") + ipaddr
-                     + "/" + std::to_string(prefix_size)
-                     + " gw " + gateway + " ipv6: " + (ipv6 ? "yes" : "no"));
-
+    signals->LogInfo("Adding IP Address {}/{} gw {} ipv6: {}",
+                     ipaddr,
+                     prefix_size,
+                     gateway,
+                     ipv6);
     vpnips.emplace_back(VPNAddress(std::string(ipaddr), prefix_size, std::string(gateway), ipv6));
 }
 
@@ -338,8 +340,7 @@ void NetCfgDevice::method_set_remote_addr(GVariant *params)
     std::string ipaddr{filter_ctrl_chars(glib2::Value::Extract<std::string>(params, 0), true)};
     bool ipv6{glib2::Value::Extract<bool>(params, 1)};
 
-    signals->LogInfo(std::string("Setting remote IP address to ")
-                     + ipaddr + " ipv6: " + (ipv6 ? "yes" : "no"));
+    signals->LogInfo("Setting remote IP address to {}, ipv6: {}", ipaddr, ipv6);
     remote = IPAddr(std::string(ipaddr), ipv6);
 }
 
@@ -420,7 +421,7 @@ void NetCfgDevice::method_add_dns(GVariant *params)
 
     // Adds DNS name servers
     std::string added = dnsconfig->AddNameServers(params);
-    signals->DebugDevice(device_name, "Added DNS name servers: " + added);
+    signals->DebugDevice(device_name, "Added DNS name servers: {}", added);
     modified = true;
 }
 
@@ -511,8 +512,7 @@ void NetCfgDevice::method_establish(DBus::Object::Method::Arguments::Ptr args)
     catch (const NetCfgException &excp)
     {
         // FIXME: Include device name
-        signals->LogCritical("DNS Resolver settings: "
-                             + std::string(excp.what()));
+        signals->LogCritical("DNS Resolver settings: {}", excp.what());
     }
 
     if (!tunimpl)
@@ -557,8 +557,8 @@ void NetCfgDevice::method_establish(DBus::Object::Method::Arguments::Ptr args)
     }
     catch (const NetCfgException &excp)
     {
-        signals->LogCritical("DNS Resolver settings: "
-                             + std::string(excp.what()));
+        signals->LogCritical("DNS Resolver settings: {}",
+                             excp.what());
     }
 
     std::string caller = args->GetCallerBusName();
@@ -567,7 +567,7 @@ void NetCfgDevice::method_establish(DBus::Object::Method::Arguments::Ptr args)
     watcher->SetNameDisappearedHandler(
         [this](const std::string &bus_name)
         {
-            signals->LogError("Client process with bus name " + bus_name + " disappeared! Cleaning up.");
+            signals->LogError("Client process with bus name {}! Cleaning up.", bus_name);
             destroy();
         });
 
@@ -681,7 +681,7 @@ void NetCfgDevice::method_destroy(DBus::Object::Method::Arguments::Ptr args)
 
 
     destroy();
-
-    signals->LogVerb1("Device '" + device_name + "' was removed by "
-                      + sender_name);
+    signals->LogVerb1("Device '{}' was removed by {}",
+                      device_name,
+                      sender_name);
 }

@@ -240,14 +240,14 @@ bool Device::AddDnsOptions(LogSender::Ptr log, const openvpn::DnsOptions &dns) c
                 try
                 {
                     SetDNSSEC(dnsopts.dnssec);
-                    log->LogInfo("DNS resolver setup: DNSSEC set to "
-                                 + dnsopts.dnssec_string(dnsopts.dnssec));
+                    log->LogInfo("DNS resolver setup: DNSSEC set to {}",
+                                 dnsopts.dnssec_string(dnsopts.dnssec));
                 }
                 catch (const DBus::Exception &excp)
                 {
                     log->LogWarn("DNS resolver setup: "
-                                 "Could not set DNSSEC mode: "
-                                 + std::string(excp.GetRawError()));
+                                 "Could not set DNSSEC mode: {}",
+                                 excp.GetRawError());
                 }
             }
 
@@ -260,10 +260,10 @@ bool Device::AddDnsOptions(LogSender::Ptr log, const openvpn::DnsOptions &dns) c
                 }
                 catch (const DBus::Exception &excp)
                 {
-                    log->LogError("DNS resolver setup: Failed setting DNS transport to "
-                                  + dnsopts.transport_string(dnsopts.transport));
-                    log->Debug("DNS transport setting error: "
-                               + std::string(excp.GetRawError()));
+                    log->LogError("DNS resolver setup: Failed setting DNS transport to {}",
+                                  dnsopts.transport_string(dnsopts.transport));
+                    log->Debug("DNS transport setting error: {}",
+                               excp.GetRawError());
                     return false;
                 }
             }
@@ -274,16 +274,16 @@ bool Device::AddDnsOptions(LogSender::Ptr log, const openvpn::DnsOptions &dns) c
                 if ("UNSPEC" == dns_addr.address)
                 {
                     log->LogError("DNS resolver setup: "
-                                  "Ignoring incorrect DNS server address: "
-                                  + dns_addr.to_string());
+                                  "Ignoring incorrect DNS server address: {}",
+                                  dns_addr.to_string());
                     continue;
                 }
 
                 if (dns_addr.port != 0 && dns_addr.port != 53)
                 {
                     log->LogWarn("DNS resolver setup: "
-                                 "DNS server port not supported, ignoring "
-                                 + dns_addr.to_string());
+                                 "DNS server port not supported, ignoring {}",
+                                 dns_addr.to_string());
                     continue;
                 }
                 dns_servers.push_back(dns_addr.address);
@@ -302,8 +302,7 @@ bool Device::AddDnsOptions(LogSender::Ptr log, const openvpn::DnsOptions &dns) c
     }
     catch (const std::exception &excp)
     {
-        log->LogError("Failed to parse --dns options: "
-                      + std::string(excp.what()));
+        log->LogError("Failed to parse --dns options: {}", excp.what());
         return false;
     }
 }

@@ -19,6 +19,7 @@
 #include <cstdint>
 #include <string>
 #include <map>
+#include <fmt/ostream.h>
 #include <gdbuspp/glib2/utils.hpp>
 
 
@@ -67,3 +68,8 @@ inline std::ostream &operator<<(std::ostream &os, const NetCfgChangeType &obj)
 typedef std::map<std::string, std::string> NetCfgChangeDetails;
 
 NetCfgChangeType operator|(const NetCfgChangeType &a, const NetCfgChangeType &b);
+
+template <>
+struct fmt::formatter<NetCfgChangeType> : fmt::ostream_formatter
+{
+};

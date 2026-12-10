@@ -12,12 +12,12 @@
 #include "build-config.h"
 
 #ifdef ENABLE_OVPNDCO
-#include <iostream>
 #include <thread>
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <fmt/compile.h>
 #include <fmt/format.h>
+#include <fmt/printf.h>
 
 // These must be included *before* the openvpn/
 // include files, otherwise the compilation will
@@ -43,7 +43,8 @@ NetCfgDCO::NetCfgDCO(DBus::Connection::Ptr dbuscon,
                      const std::string &dev_name,
                      pid_t backend_pid,
                      LogWriter *logwr)
-    : DBus::Object::Base(objpath + "/dco", Constants::GenInterface("netcfg")),
+    : DBus::Object::Base(std::string(objpath).append("/dco"),
+                         Constants::GenInterface("netcfg")),
       fds{},
       dev_name(dev_name)
 {
@@ -108,15 +109,14 @@ NetCfgDCO::NetCfgDCO(DBus::Connection::Ptr dbuscon,
                               });
     get_peer->AddInput("peer_id", glib2::DataType::DBus<uint32_t>());
 
-    backend_bus_name = Constants::GenServiceName("backends.be")
-                       + std::to_string(backend_pid);
+    backend_bus_name = Constants::GenServiceName("backends.be").append(std::to_string(backend_pid));
 
     socketpair(AF_UNIX, SOCK_DGRAM, 0, fds);
 
     std::ostringstream os;
     if (TunNetlink::iface_new(os, dev_name, "ovpn") != 0)
     {
-        throw NetCfgException("Error creating ovpn device: " + os.str());
+        throw NetCfgException("Error creating ovpn device: {}", os.str());
     }
 
     async_dco_worker_thread = std::async(
@@ -130,9 +130,8 @@ NetCfgDCO::NetCfgDCO(DBus::Connection::Ptr dbuscon,
             }
             catch (const std::exception &excp)
             {
-                signals->LogCritical(fmt::format(
-                    FMT_COMPILE("Async DCO io_context stopped: {}"),
-                    excp.what()));
+                signals->LogCritical("Async DCO io_context stopped: {}",
+                                     excp.what());
             }
         });
 
@@ -146,7 +145,7 @@ NetCfgDCO::NetCfgDCO(DBus::Connection::Ptr dbuscon,
     }
     catch (const std::exception &ex)
     {
-        std::string err{"Error initializing GeNL: " + std::string{ex.what()}};
+        auto err = std::string("Error initializing GeNL: ").append(ex.what());
         signals->LogError(err);
         teardown();
         throw NetCfgException(err);
@@ -165,7 +164,7 @@ NetCfgDCO::~NetCfgDCO()
     }
     catch (const std::exception &excp)
     {
-        signals->LogCritical("~NetCfgDCO: " + std::string(excp.what()));
+        signals->LogCritical("~NetCfgDCO: {}",excp.what());
     }
 }
 
@@ -218,16 +217,16 @@ void NetCfgDCO::tun_read_handler(BufferAllocated &buf)
     }
     catch (const std::system_error &err)
     {
-        std::ostringstream msg;
-        msg << "NetCfgDCO [" << dev_name << "] ERROR (tun_read_handler): "
-            << err.what();
+        std::string msg = fmt::format(
+            FMT_COMPILE("NetCfgDCO [{}] ERROR (tun_read_handler): {}"),
+            dev_name, err.what());
         if (signals)
         {
-            signals->LogCritical(msg.str());
+            signals->LogCritical(msg);
         }
         else
         {
-            std::cerr << msg.str() << std::endl;
+            fmt::print(stderr, FMT_COMPILE("{}\n"), msg);
         }
     }
 }

@@ -13,7 +13,9 @@
  *         D-Bus API
  */
 
-#include <iomanip>
+#include <array>
+#include <arpa/inet.h>
+#include <cstring>
 
 #include <openvpn/common/split.hpp>
 
@@ -157,45 +159,35 @@ IPAddress::IPAddress(GVariant *addr)
 
 std::string IPAddress::str() const
 {
-    auto bytearray2int = [](const std::vector<std::byte> &b, uint8_t i)
-    {
-        return std::to_integer<int>(b[i]);
-    };
+    std::array<char, INET6_ADDRSTRLEN> buf{};
 
-    std::stringstream address;
     switch (family)
     {
     case AF_INET:
-        address << std::dec
-                << bytearray2int(ipaddr, 0) << "."
-                << bytearray2int(ipaddr, 1) << "."
-                << bytearray2int(ipaddr, 2) << "."
-                << bytearray2int(ipaddr, 3);
-        break;
-
-    case AF_INET6:
-        // TODO: Implement collapsing of the longest segment of '0000' to '::'
-        address << std::hex << std::setfill('0')
-                << std::setw(2) << bytearray2int(ipaddr, 0)
-                << std::setw(2) << bytearray2int(ipaddr, 1) << ":"
-                << std::setw(2) << bytearray2int(ipaddr, 2)
-                << std::setw(2) << bytearray2int(ipaddr, 3) << ":"
-                << std::setw(2) << bytearray2int(ipaddr, 4)
-                << std::setw(2) << bytearray2int(ipaddr, 5) << ":"
-                << std::setw(2) << bytearray2int(ipaddr, 6)
-                << std::setw(2) << bytearray2int(ipaddr, 7) << ":"
-                << std::setw(2) << bytearray2int(ipaddr, 8)
-                << std::setw(2) << bytearray2int(ipaddr, 9) << ":"
-                << std::setw(2) << bytearray2int(ipaddr, 10)
-                << std::setw(2) << bytearray2int(ipaddr, 11) << ":"
-                << std::setw(2) << bytearray2int(ipaddr, 12)
-                << std::setw(2) << bytearray2int(ipaddr, 13) << ":"
-                << std::setw(2) << bytearray2int(ipaddr, 14)
-                << std::setw(2) << bytearray2int(ipaddr, 15);
-        break;
+    {
+        in_addr addr4{};
+        std::memcpy(&addr4.s_addr, ipaddr.data(), ipaddr.size());
+        if (nullptr == inet_ntop(AF_INET, &addr4, buf.data(), buf.size()))
+        {
+            throw Exception("Failed to parse IPv4 address");
+        }
+        return buf.data();
     }
 
-    return address.str();
+    case AF_INET6:
+    {
+        in6_addr addr6{};
+        std::memcpy(&addr6.s6_addr, ipaddr.data(), ipaddr.size());
+        if (nullptr == inet_ntop(AF_INET6, &addr6, buf.data(), buf.size()))
+        {
+            throw Exception("Failed to parse IPv6 address");
+        }
+        return buf.data();
+    }
+
+    default:
+        return {};
+    }
 }
 
 

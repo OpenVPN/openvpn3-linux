@@ -12,9 +12,8 @@
  * @brief  Implementation of the NetCfgSignals class
  */
 
-#include <fmt/printf.h>
 #include <signal.h>
-#include <sstream>
+#include <fmt/printf.h>
 #include <gdbuspp/connection.hpp>
 #include <gdbuspp/signals/group.hpp>
 
@@ -69,7 +68,7 @@ void NetCfgSignals::Debug(const std::string &msg)
     catch (const DBus::Signals::Exception &excp)
     {
         fmt::print(stderr,
-                   "NetCfgSignals::Debug EXCEPTION: {}\n Message: {}\n",
+                   FMT_COMPILE("NetCfgSignals::Debug EXCEPTION: {}\n Message: {}\n"),
                    excp.what(),
                    msg);
     }
@@ -114,8 +113,9 @@ void NetCfgSignals::NetworkChange(const NetCfgChangeEvent &ev)
     }
     catch (const DBus::Signals::Exception &excp)
     {
-        std::cerr << "NetCfgSignals::NetworkChange EXCEPTION: " << excp.what()
-                  << std::endl
-                  << "Event: " << ev << std::endl;
+        fmt::print(stderr,
+                   FMT_COMPILE("NetCfgSignals::NetworkChange EXCEPTION: {}\nEvent: {}\n"),
+                   excp.what(),
+                   ev);
     }
 }

@@ -13,7 +13,8 @@
  */
 
 #include <string>
-#include <sstream>
+#include <fmt/compile.h>
+#include <fmt/format.h>
 #include <gdbuspp/glib2/utils.hpp>
 
 #include <gtest/gtest.h>
@@ -28,9 +29,10 @@ std::string test_empty(const NetCfgChangeEvent &ev, const bool expect)
 
     if (expect != r)
     {
-        return std::string("test_empty():  ")
-               + "ev.empty() = " + (r ? "true" : "false")
-               + " [expected: " + (expect ? "true" : "false") + "]";
+        return fmt::format(
+            FMT_COMPILE("test_empty():  ev.empty() = {} [expected: {}]"),
+            (r ? "true" : "false"),
+            (expect ? "true" : "false"));
     }
 
     r = (NetCfgChangeType::UNSET == ev.type
@@ -38,12 +40,13 @@ std::string test_empty(const NetCfgChangeEvent &ev, const bool expect)
          && ev.details.empty());
     if (expect != r)
     {
-        return std::string("test_empty() - Member check:  ")
-               + "(" + std::to_string((unsigned)ev.type) + ", "
-               + "'" + ev.device + "', "
-               + "details.size=" + std::to_string(ev.details.size()) + ") ..."
-               + " is " + (r ? "EMPTY" : "NON-EMPTY")
-               + " [expected: " + (expect ? "EMPTY" : "NON-EMPTY") + "]";
+        return fmt::format(
+            FMT_COMPILE("test_empty() - Member check:  ({}, '{}', details.size={}) ... is {} [expected: {}]"),
+            static_cast<unsigned>(ev.type),
+            ev.device,
+            ev.details.size(),
+            (r ? "EMPTY" : "NON-EMPTY"),
+            (expect ? "EMPTY" : "NON-EMPTY"));
     }
     return "";
 };
@@ -84,11 +87,10 @@ TEST(NetCfgChangeEvent, stringstream)
     NetCfgChangeEvent event2(NetCfgChangeType::IPADDR_ADDED,
                              "testdev",
                              {{"ip_address", "2001:db8:a050::1"}, {"prefix_size", "64"}});
-    std::stringstream chk2;
-    chk2 << event2;
+    std::string chk2 = fmt::format(FMT_COMPILE("{}"), event2);
     std::string expect2("Device testdev - IP Address Added: ip_address='2001:db8:a050::1', prefix_size='64'");
 
-    EXPECT_TRUE(chk2.str() == expect2);
+    EXPECT_EQ(chk2, expect2);
 }
 
 
@@ -181,6 +183,7 @@ TEST(NetCfgChangeEvent, parse_gvariant_invalid_data)
     g_variant_unref(invalid);
 }
 
+
 std::string test_compare(const NetCfgChangeEvent &lhs,
                          const NetCfgChangeEvent &rhs,
                          const bool expect)
@@ -190,13 +193,13 @@ std::string test_compare(const NetCfgChangeEvent &lhs,
               && lhs.details == rhs.details);
     if (r != expect)
     {
-        std::stringstream err;
-        err << "NetCfgChangeEvent compare check FAIL: "
-            << "{" << lhs << "} == {" << rhs << "} returned "
-            << (r ? "true" : "false")
-            << " - expected: "
-            << (expect ? "true" : "false");
-        return err.str();
+        return fmt::format(
+            FMT_COMPILE("NetCfgChangeEvent compare check FAIL: "
+                        "{{{}}} == {{{}}} returned {} - expected: {}"),
+            lhs,
+            rhs,
+            (r ? "true" : "false"),
+            (expect ? "true" : "false"));
     }
 
     r = (lhs.type != rhs.type
@@ -204,13 +207,13 @@ std::string test_compare(const NetCfgChangeEvent &lhs,
          || lhs.details != rhs.details);
     if (r == expect)
     {
-        std::stringstream err;
-        err << "Negative NetCfgChangeEvent compare check FAIL: "
-            << "{" << lhs << "} == {" << rhs << "} returned "
-            << (r ? "true" : "false")
-            << " - expected: "
-            << (expect ? "true" : "false");
-        return err.str();
+        return fmt::format(
+            FMT_COMPILE("Negative NetCfgChangeEvent compare check FAIL: "
+                        "{{{}}} == {{{}}} returned {} - expected: {}"),
+            lhs,
+            rhs,
+            (r ? "true" : "false"),
+            (expect ? "true" : "false"));
     }
     return "";
 }
@@ -239,6 +242,7 @@ TEST(NetCfgChangeEvent, operator_eq)
                          {{"ip_address", "2001:db8:a050::1"}, {"prefix_size", "64"}});
     ASSERT_TRUE(s1 == s2);
 }
+
 
 TEST(NetCfgChangeEvent, compare_neq)
 {

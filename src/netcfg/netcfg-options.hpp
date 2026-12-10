@@ -15,6 +15,8 @@
 
 #pragma once
 
+#include <fmt/compile.h>
+#include <fmt/printf.h>
 #include "common/cmdargparser.hpp"
 #include "netcfg/netcfg-configfile.hpp"
 
@@ -59,11 +61,11 @@ struct NetCfgOptions
     {
         if (config && args->Present("state-dir"))
         {
-            config_file = args->GetLastValue("state-dir") + "/netcfg.json";
+            config_file = args->GetLastValue("state-dir").append("/netcfg.json");
             try
             {
-                std::cout << "Loading configuration file: "
-                          << config_file << std::endl;
+                fmt::print(FMT_COMPILE("Loading configuration file: {}\n"),
+                           config_file);
                 config->Load(config_file);
                 args->ImportConfigFile(config);
             }
@@ -113,8 +115,8 @@ struct NetCfgOptions
             }
             else
             {
-                throw CommandArgBaseException("Invalid argument to --redirect-method: "
-                                              + method);
+                throw CommandArgBaseException("Invalid argument to --redirect-method: {}",
+                                              method);
             }
         }
 
@@ -157,26 +159,24 @@ struct NetCfgOptions
   private:
     static std::string decode_options(const NetCfgOptions &o)
     {
-        std::stringstream s;
-
-        s << "Redirect method: ";
+        std::string ret = "Redirect method: ";
         switch (o.redirect_method)
         {
         case RedirectMethod::NONE:
-            s << "None";
+            ret.append("None");
             break;
         case RedirectMethod::BINDTODEV:
-            s << "bind-device";
+            ret.append("bind-device");
             break;
         case RedirectMethod::HOST_ROUTE:
-            s << "host-route";
+            ret.append("host-route");
             break;
         }
 
         if (o.so_mark >= 0)
         {
-            s << ", so-mark: " << std::to_string(o.so_mark);
+            ret.append(", so-mark: ").append(std::to_string(o.so_mark));
         }
-        return s.str();
+        return ret;
     }
 };

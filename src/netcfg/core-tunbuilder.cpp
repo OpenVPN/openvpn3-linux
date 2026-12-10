@@ -315,14 +315,16 @@ class CoreTunbuilderImpl : public CoreTunbuilder
 
 void protect_socket_somark(int fd, const std::string &remote, int somark)
 {
-    OPENVPN_LOG("Protecting socket " + std::to_string(fd)
-                + " to '" + remote + " by setting SO_MARK to "
-                + std::to_string(somark));
+    OPENVPN_LOG(fmt::format(
+        FMT_COMPILE("Protecting socket {} to '{}' by setting SO_MARK to {}"),
+        fd,
+        remote,
+        somark));
 
     if (setsockopt(fd, SOL_SOCKET, SO_MARK, (int *)&somark, sizeof(int)))
     {
-        throw NetCfgException(std::string("Setting SO_MARK failed: ")
-                              + strerror(errno));
+        throw NetCfgException("Setting SO_MARK failed: {}",
+                              strerror(errno));
     }
 }
 
@@ -338,8 +340,8 @@ void cleanup_protected_sockets(pid_t pid, NetCfgSignals::Ptr signals)
     auto psocket = protected_sockets.find(pid);
     if (psocket != protected_sockets.end())
     {
-        signals->Debug("Cleaning up protected sockets from pid "
-                       + std::to_string(pid));
+        signals->Debug("Cleaning up protected sockets from pid {}",
+                       pid);
         psocket->second.execute_log();
         protected_sockets.erase(psocket);
     }
@@ -357,7 +359,7 @@ void protect_socket_hostroute(const std::string &tun_intf, const std::string &re
     // sockets per pid if we need to
     protected_sockets.emplace(std::piecewise_construct, std::make_tuple(pid), std::make_tuple());
 
-    OPENVPN_LOG("Protecting socket to '" + remote + " by adding host route");
+    OPENVPN_LOG(fmt::format(FMT_COMPILE("Protecting socket to '{}' by adding host route"), remote));
     TUN_LINUX::TunMethods::add_bypass_route(tun_intf, remote, ipv6, &rtvec, add_cmds, protected_sockets[pid]);
 
     add_cmds.execute_log();
@@ -375,8 +377,8 @@ void protect_socket_binddev(int fd, const std::string &remote, bool ipv6)
         IP::Route6 hostroute(IPv6::Addr::from_string(remote), 128);
         if (openvpn::TunNetlink::SITNL::net_route_best_gw(hostroute, bestgw, bestdev) != 0)
         {
-            throw NetCfgException("Failed retrieving IPv6 gateway for "
-                                  + remote + " failed");
+            throw NetCfgException("Failed retrieving IPv6 gateway for {} failed",
+                                  remote);
         }
     }
     else
@@ -385,19 +387,23 @@ void protect_socket_binddev(int fd, const std::string &remote, bool ipv6)
         IP::Route4 hostroute(IPv4::Addr::from_string(remote), 32);
         if (TunNetlink::SITNL::net_route_best_gw(hostroute, bestgw, bestdev) != 0)
         {
-            throw NetCfgException("Failed retrieving IPv4 gateway for "
-                                  + remote + " failed");
+            throw NetCfgException("Failed retrieving IPv4 gateway for {} failed",
+                                  remote);
         }
     }
 
-    OPENVPN_LOG("Protecting socket " + std::to_string(fd)
-                + " to '" + remote + "'(" + (ipv6 ? "inet6" : "inet")
-                + ") by binding it to '" + bestdev + "'");
+    OPENVPN_LOG(fmt::format(
+        FMT_COMPILE("Protecting socket {} to '{}' ({}) by binding it to '{}'"),
+        fd,
+        remote,
+        (ipv6 ? "inet6" : "inet"),
+        bestdev));
 
     if (setsockopt(fd, SOL_SOCKET, SO_BINDTODEVICE, (void *)bestdev.c_str(), strlen(bestdev.c_str())) < 0)
     {
-        throw NetCfgException("Failed binding (SO_BINDTODEVICE) to "
-                              + bestdev + " failed: " + strerror(errno));
+        throw NetCfgException("Failed binding (SO_BINDTODEVICE) to {} failed: {}",
+                              bestdev,
+                              strerror(errno));
     }
 }
 

@@ -99,7 +99,7 @@ Message::Message(const std::string &method_,
 
 std::string Message::str() const
 {
-    return "[" + method + "] " + message;
+    return fmt::format(FMT_COMPILE("[{}] {}"), method, message);
 }
 
 Storage::Ptr Storage::Create()
@@ -377,8 +377,8 @@ std::string Link::GetDNSSEC() const
     }
     catch (const DBus::Exception &excp)
     {
-        throw Exception("Could not retrieve DNSSEC mode: "
-                        + std::string(excp.GetRawError()));
+        throw Exception("Could not retrieve DNSSEC mode: {}",
+                        excp.GetRawError());
     }
 }
 
@@ -387,7 +387,7 @@ void Link::SetDNSSEC(const std::string &mode)
 {
     if (mode != "yes" && mode != "no" && mode != "allow-downgrade")
     {
-        throw Exception("Invalid DNSSEC mode requested: " + mode);
+        throw Exception("Invalid DNSSEC mode requested: {}", mode);
     }
 
     GVariantBuilder *b = glib2::Builder::Create("(is)");
@@ -405,8 +405,8 @@ std::string Link::GetDNSOverTLS() const
     }
     catch (const DBus::Exception &excp)
     {
-        throw Exception("Could not retrieve DNSOverTLS mode: "
-                        + std::string(excp.GetRawError()));
+        throw Exception("Could not retrieve DNSOverTLS mode: {}",
+                        excp.GetRawError());
     }
 }
 
@@ -417,7 +417,7 @@ void Link::SetDNSOverTLS(const std::string &mode)
         && mode != "yes" && mode != "true"
         && mode != "opportunistic")
     {
-        throw Exception("Invalid DNSOverTLS mode requested: " + mode);
+        throw Exception("Invalid DNSOverTLS mode requested: {}", mode);
     }
 
     GVariantBuilder *b = glib2::Builder::Create("(is)");
@@ -442,7 +442,7 @@ Error::Message::List Link::GetErrors() const
 
 void Link::WaitForBackgroundTasks() const
 {
-    // TODO: This is very primitive.  But good enough for now.
+    // FIXME: This is very primitive.  But good enough for now.
     //       This method is primarily used by the test programs currently
     //       In the future, std::atomic::wait() in C++20
     //       https://en.cppreference.com/w/cpp/atomic/atomic/wait.html
@@ -685,9 +685,8 @@ Manager::Manager(DBus::Connection::Ptr conn)
     }
     catch (const DBus::Exception &excp)
     {
-        throw Exception(std::string("Could not access ")
-                        + "org.freedesktop.PolicyKit1 (polkitd) service. "
-                        + "Cannot configure systemd-resolved integration");
+        throw Exception("Could not access the org.freedesktop.PolicyKit1 (polkitd) service. "
+                        "Cannot configure systemd-resolved integration");
     }
 
     //  Start the a background thread responsible for executing

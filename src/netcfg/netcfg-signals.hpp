@@ -46,13 +46,20 @@ class NetCfgSignals : public LogSender
     void LogFATAL(const std::string &msg) override;
 
     void Debug(const std::string &msg) override;
+    template <typename... Args>
+        requires(sizeof...(Args) >= 1)
+    void Debug(fmt::format_string<Args...> fmtstr, Args &&...args)
+    {
+        Debug(fmt::format(fmtstr, std::forward<Args>(args)...));
+    }
+
 
     void DebugDevice(const std::string &dev, const std::string &msg);
     template <typename... Args>
         requires(sizeof...(Args) >= 1)
     void DebugDevice(const std::string &dev, fmt::format_string<Args...> fmtstr, Args &&...args)
     {
-        DebugDevice(dev, fmt::vformat(fmtstr, fmt::make_format_args(args...)));
+        DebugDevice(dev, fmt::format(fmtstr, std::forward<Args>(args)...));
     }
 
 

@@ -14,8 +14,11 @@
  * @brief  OpenVPN 3 D-Bus service managing network configurations
  */
 
+#include <ostream>
 #include <string>
 #include <cap-ng.h>
+#include <fmt/compile.h>
+#include <fmt/printf.h>
 
 #include <openvpn/common/base64.hpp>
 
@@ -58,7 +61,7 @@ static void drop_root_ng()
     int res = capng_change_id(uid, gid, flags);
     if (0 != res)
     {
-        std::cout << "Result: " << res << std::endl;
+        fmt::print(FMT_COMPILE("capng_change_id result: {}\n"), res);
         throw CommandException("openvpn-service-netcfg",
                                "** FATAL** Failed to drop to user/group to " OPENVPN_USERNAME "/" OPENVPN_GROUP);
     }
@@ -82,8 +85,7 @@ static void apply_capabilities(ParsedArgs::Ptr args,
                              CAP_NET_ADMIN);
         if (0 != r)
         {
-            std::cerr << "** ERROR **  Failed to preserve CAP_NET_ADMIN "
-                      << "capabilities" << std::endl;
+            fmt::print(stderr, "** ERROR **  Failed to preserve CAP_NET_ADMIN capabilities\n");
             exit(3);
         }
 
@@ -95,9 +97,8 @@ static void apply_capabilities(ParsedArgs::Ptr args,
                              CAP_DAC_OVERRIDE);
             if (0 != r)
             {
-                std::cerr << "** ERROR **  Failed to preserve CAP_DAC_OVERRIDE "
-                          << "capabilities (needed due to --resolv-conf)"
-                          << std::endl;
+                fmt::print(stderr, "** ERROR **  Failed to preserve CAP_DAC_OVERRIDE "
+                                   "capabilities (needed due to --resolv-conf)\n");
                 exit(3);
             }
         }
@@ -110,9 +111,9 @@ static void apply_capabilities(ParsedArgs::Ptr args,
                              CAP_NET_RAW);
             if (0 != r)
             {
-                std::cerr << "** ERROR **  Failed to preserve CAP_NET_RAW "
-                          << "capabilities (needed due to --redirect-method "
-                          << "bind-device)" << std::endl;
+                fmt::print(stderr, "** ERROR **  Failed to preserve CAP_NET_RAW "
+                                   "capabilities (needed due to --redirect-method "
+                                   "bind-device)\n");
                 exit(3);
             }
         }
@@ -127,8 +128,7 @@ static void apply_capabilities(ParsedArgs::Ptr args,
 
     if (0 != capng_apply(CAPNG_SELECT_CAPS))
     {
-        std::cerr << "** ERROR **  Failed to apply new capabilities. Aborting."
-                  << std::endl;
+        fmt::print(stderr, "** ERROR **  Failed to apply new capabilities. Aborting.\n");
         exit(3);
     }
 }
@@ -209,7 +209,7 @@ int netcfg_main(ParsedArgs::Ptr args)
         logservice = LogServiceProxy::AttachInterface(dbuscon,
                                                       Constants::GenInterface("netcfg"));
 
-        std::cout << get_program_version(args->GetArgv0()) << std::endl;
+        fmt::print(FMT_COMPILE("{}\n"), get_program_version(args->GetArgv0()));
 
         //
         // DNS resolver integrations
@@ -224,7 +224,7 @@ int netcfg_main(ParsedArgs::Ptr args)
             // We need to preserve a ResolvConfFile pointer to be able
             // to access the DNS::ResolvConfFile::Restore() method
             // when shutting down.
-            resolvconf = ResolvConfFile::Create(rsc, rsc + ".ovpn3bak");
+            resolvconf = ResolvConfFile::Create(rsc, rsc.append(".ovpn3bak"));
             resolver_be = resolvconf;
         }
 
@@ -236,11 +236,11 @@ int netcfg_main(ParsedArgs::Ptr args)
             }
             catch (const DNS::resolved::Exception &excp)
             {
-                std::cerr << "*** ERROR *** " << excp.what() << std::endl;
+                fmt::print(FMT_COMPILE("*** ERROR *** {}\n"), excp.what());
             }
             catch (const NetCfgException &excp)
             {
-                std::cerr << "*** ERROR *** " << excp.what() << std::endl;
+                fmt::print(FMT_COMPILE("*** ERROR *** {}\n"), excp.what());
             }
         }
 
@@ -270,8 +270,8 @@ int netcfg_main(ParsedArgs::Ptr args)
         }
         catch (std::exception &e2)
         {
-            std::cout << "** ERROR ** Failed restoring resolv.conf: "
-                      << e2.what() << std::endl;
+            fmt::print(FMT_COMPILE("** ERROR ** Failed restoring resolv.conf: {}\n"),
+                       e2.what());
             if (0 == exit_code)
             {
                 exit_code = 4;
@@ -280,13 +280,14 @@ int netcfg_main(ParsedArgs::Ptr args)
     }
     catch (const LogServiceProxyException &excp)
     {
-        std::cout << "** ERROR ** " << excp.what() << std::endl;
-        std::cout << "            " << excp.debug_details() << std::endl;
+        fmt::print(FMT_COMPILE("** ERROR ** {}\n            {}\n"),
+                   excp.what(),
+                   excp.debug_details());
         exit_code = 3;
     }
     catch (std::exception &excp)
     {
-        std::cout << "FATAL ERROR: " << excp.what() << std::endl;
+        fmt::print(FMT_COMPILE("FATAL ERROR: {}\n"), excp.what());
         exit_code = 3;
     }
 
@@ -353,12 +354,12 @@ int main(int argc, char **argv)
     }
     catch (CommandArgBaseException &excp)
     {
-        std::cout << excp.what() << std::endl;
+        fmt::print(FMT_COMPILE("{}\n"), excp.what());
         return 2;
     }
     catch (const std::exception &excp)
     {
-        std::cout << "*** ERROR ***   " << excp.what() << std::endl;
+        fmt::print(FMT_COMPILE("*** ERROR ***   {}\n"), excp.what());
         return 3;
     }
 }

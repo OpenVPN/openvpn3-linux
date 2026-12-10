@@ -17,6 +17,8 @@
 
 #include "build-config.h"
 
+#include <fmt/compile.h>
+#include <fmt/format.h>
 #include <gdbuspp/connection.hpp>
 
 // This needs to be included before any of the OpenVPN 3 Core
@@ -58,8 +60,9 @@ NetCfgService::NetCfgService(DBus::Connection::Ptr dbuscon,
 
 void NetCfgService::BusNameAcquired(const std::string &busname)
 {
-    signals->Debug("NetCfg service registered on '" + busname
-                   + "': " + Constants::GenPath("netcfg"));
+    signals->Debug("NetCfg service registered on '{}': {}",
+                   busname,
+                   Constants::GenPath("netcfg"));
     if (resolver)
     {
         signals->LogVerb2(resolver->GetBackendInfo());
@@ -72,7 +75,8 @@ void NetCfgService::BusNameAcquired(const std::string &busname)
 
 void NetCfgService::BusNameLost(const std::string &busname)
 {
-    throw DBus::Service::Exception(
-        "openvpn3-service-netcfg lost the '"
-        + busname + "' registration on the D-Bus");
+    throw DBus::Service::Exception(fmt::format(
+        FMT_COMPILE("openvpn3-service-netcfg lost the '{}' "
+                    "registration on the D-Bus"),
+        busname));
 };
