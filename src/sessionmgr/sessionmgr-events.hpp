@@ -2,8 +2,8 @@
 //
 //  SPDX-License-Identifier: AGPL-3.0-only
 //
-//  Copyright (C)  OpenVPN Inc <sales@openvpn.net>
-//  Copyright (C)  David Sommerseth <davids@openvpn.net>
+//  Copyright (C) 2017-  OpenVPN Inc <sales@openvpn.net>
+//  Copyright (C) 2017-  David Sommerseth <dazo@eurephia.org>
 //
 
 /**
@@ -18,6 +18,7 @@
 
 #include <cstdint>
 #include <string>
+#include <fmt/ostream.h>
 
 #include <gdbuspp/glib2/utils.hpp>
 #include <gdbuspp/signals/group.hpp>
@@ -107,6 +108,8 @@ class Event
     bool operator==(const Event &compare) const;
     bool operator!=(const Event &compare) const;
 
+    std::string str() const;
+    operator std::string() const;
     friend std::ostream &operator<<(std::ostream &os,
                                     const Event &e)
     {

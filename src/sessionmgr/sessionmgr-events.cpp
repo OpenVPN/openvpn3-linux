@@ -2,8 +2,8 @@
 //
 //  SPDX-License-Identifier: AGPL-3.0-only
 //
-//  Copyright (C)  OpenVPN Inc <sales@openvpn.net>
-//  Copyright (C)  David Sommerseth <davids@openvpn.net>
+//  Copyright (C) 2017-  OpenVPN Inc <sales@openvpn.net>
+//  Copyright (C) 2017-  David Sommerseth <dazo@eurephia.org>
 //
 
 /**
@@ -12,6 +12,8 @@
  * @brief  Implementation of SessionManager::Event signalling class
  */
 
+#include <fmt/compile.h>
+#include <fmt/format.h>
 #include <gio/gio.h>
 #include <gdbuspp/glib2/utils.hpp>
 
@@ -105,5 +107,21 @@ bool Event::operator!=(const Event &compare) const
 {
     return !(this->operator==(compare));
 }
+
+
+std::string Event::str() const
+{
+    return fmt::format(FMT_COMPILE("{}; owner: {}, path: {}"),
+                       TypeStr(type),
+                       owner,
+                       path);
+}
+
+
+Event::operator std::string() const
+{
+    return str();
+}
+
 
 } // namespace SessionManager
