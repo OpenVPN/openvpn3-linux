@@ -2,8 +2,8 @@
 //
 //  SPDX-License-Identifier: AGPL-3.0-only
 //
-//  Copyright (C) 2019 - 2023  OpenVPN Inc <sales@openvpn.net>
-//  Copyright (C) 2019 - 2023  David Sommerseth <davids@openvpn.net>
+//  Copyright (C) 2019-  OpenVPN Inc <sales@openvpn.net>
+//  Copyright (C) 2019-  David Sommerseth <dazo@eurephia.org>
 //
 
 /**
@@ -14,8 +14,8 @@
 
 #include <fmt/compile.h>
 #include <fmt/printf.h>
+#include <openvpn/legal/copyright.hpp>
 #include "common/cmdargparser.hpp"
-
 
 /**
  *  Dump various version information, both about the openvpn3 command
@@ -27,8 +27,9 @@
  */
 int cmd_version(ParsedArgs::Ptr args)
 {
-    fmt::print(FMT_COMPILE("{}\n"),
-               get_program_version("/" + args->GetArgv0(), true));
+    fmt::print(FMT_COMPILE("{}{}\n"),
+               get_program_version("/" + args->GetArgv0(), true),
+               openvpn_copyright);
     return 0;
 }
 

@@ -3,7 +3,7 @@
 //  SPDX-License-Identifier: AGPL-3.0-only
 //
 //  Copyright (C) 2018 -       OpenVPN Inc <sales@openvpn.net>
-//  Copyright (C) 2018 -       David Sommerseth <davids@openvpn.net>
+//  Copyright (C) 2018 -       David Sommerseth <dazo@eurephia.org>
 //
 
 /**
@@ -26,6 +26,7 @@
 #include <glib-unix.h>
 #include <json/json.h>
 
+#include <openvpn/legal/copyright.hpp>
 #include "common/cmdargparser.hpp"
 #include "common/configfileparser.hpp"
 #include "common/string-utils.hpp"
@@ -748,8 +749,9 @@ RegisterParsedArgs::Ptr SingleCommand::parse_commandline(const std::string &arg0
                 if (opt_version_added
                     && (0 == strncmp("version", long_opts[optidx].name, 7)))
                 {
-                    fmt::print(FMT_COMPILE("{}\n"),
-                               get_program_version(arg0, true));
+                    fmt::print(FMT_COMPILE("{}{}\n"),
+                               get_program_version(arg0, true),
+                               openvpn_copyright);
                     goto exit;
                 }
 
