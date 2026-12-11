@@ -12,7 +12,8 @@
  * @brief  Simple generic command for displaying the program version
  */
 
-#include <iostream>
+#include <fmt/compile.h>
+#include <fmt/printf.h>
 #include "common/cmdargparser.hpp"
 
 
@@ -26,7 +27,8 @@
  */
 int cmd_version(ParsedArgs::Ptr args)
 {
-    std::cout << get_program_version("/" + args->GetArgv0()) << std::endl;
+    fmt::print(FMT_COMPILE("{}\n"),
+               get_program_version("/" + args->GetArgv0(), true));
     return 0;
 }
 

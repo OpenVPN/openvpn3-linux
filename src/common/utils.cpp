@@ -3,7 +3,7 @@
 //  SPDX-License-Identifier: AGPL-3.0-only
 //
 //  Copyright (C) 2017-  OpenVPN Inc <sales@openvpn.net>
-//  Copyright (C) 2017-  David Sommerseth <davids@openvpn.net>
+//  Copyright (C) 2017-  David Sommerseth <dazo@eurephia.org>
 //
 
 #include <string>
@@ -115,7 +115,7 @@ void drop_root()
 }
 
 
-std::string get_program_version(const std::string &component)
+std::string get_program_version(const std::string &component, bool ext_dependencies)
 {
 #if defined(OPENVPN_TUN_BUILDER_BASE_H)
     std::string core_ver{fmt::format(FMT_COMPILE("{}\n"), ClientAPI::OpenVPNClient::platform())};
@@ -129,19 +129,27 @@ std::string get_program_version(const std::string &component)
 #endif // OPENVPN_DEBUG
 #endif // OPENVPN_TUN_BUILDER_BASE_H
 
+    std::string external_deps;
+    if (ext_dependencies)
+    {
+        external_deps = fmt::format(
+            FMT_COMPILE("ASIO version: {}.{}.{}\n"
+                        "{}\n"),
+            ASIO_VERSION / 100000,
+            ASIO_VERSION / 100 % 1000,
+            ASIO_VERSION / 100000,
+            GDBusPP::GetVersion());
+    }
+
     return fmt::format(
         FMT_COMPILE("{} {} ({})\n"
                     "{}\n"
-                    "ASIO version: {}.{}.{}\n"
                     "{}"),
         PACKAGE_NAME,
         PACKAGE_GUIVERSION,
         simple_basename(component),
         core_ver,
-        ASIO_VERSION / 100000,
-        ASIO_VERSION / 100 % 1000,
-        ASIO_VERSION / 100000,
-        GDBusPP::GetVersion());
+        external_deps);
 }
 
 

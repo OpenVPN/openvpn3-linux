@@ -748,7 +748,8 @@ RegisterParsedArgs::Ptr SingleCommand::parse_commandline(const std::string &arg0
                 if (opt_version_added
                     && (0 == strncmp("version", long_opts[optidx].name, 7)))
                 {
-                    fmt::print(FMT_COMPILE("{}\n"), get_program_version(arg0));
+                    fmt::print(FMT_COMPILE("{}\n"),
+                               get_program_version(arg0, true));
                     goto exit;
                 }
 

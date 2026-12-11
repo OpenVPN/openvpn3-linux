@@ -3,7 +3,7 @@
 //  SPDX-License-Identifier: AGPL-3.0-only
 //
 //  Copyright (C) 2017-  OpenVPN Inc <sales@openvpn.net>
-//  Copyright (C) 2017-  David Sommerseth <davids@openvpn.net>
+//  Copyright (C) 2017-  David Sommerseth <dazo@eurephia.org>
 //
 
 /**
@@ -32,10 +32,12 @@ void drop_root();
  *
  * @param component  An additional string identifying which component this
  *                   version reference belongs to.  Normally argv[0].
+ * @param ext_dependencies
+ *                   Include ASIO and GDBus++ versions in addition
  *
  * @return A pre-formatted std::string containing the version references
  */
-std::string get_program_version(const std::string &component);
+std::string get_program_version(const std::string &component, bool ext_dependencies = false);
 
 
 /**

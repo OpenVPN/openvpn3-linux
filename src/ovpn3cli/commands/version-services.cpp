@@ -3,7 +3,7 @@
 //  SPDX-License-Identifier: AGPL-3.0-only
 //
 //  Copyright (C) 2019-  OpenVPN Inc <sales@openvpn.net>
-//  Copyright (C) 2019-  David Sommerseth <davids@openvpn.net>
+//  Copyright (C) 2019-  David Sommerseth <dazo@eurephia.org>
 //
 
 /**
@@ -26,6 +26,11 @@
 #include "sessionmgr/proxy-sessionmgr.hpp"
 #include "dbus-connection.hpp"
 
+
+/**
+ *  Forward declaration of the cmd_version found in version.cpp
+ */
+int cmd_version(ParsedArgs::Ptr args);
 
 class ServiceProxy
 {
@@ -203,7 +208,9 @@ int cmd_version_services(ParsedArgs::Ptr args)
 
         return 0;
     }
-    std::cout << get_program_version("/" + args->GetArgv0()) << std::endl;
+
+    // Default behaviour without any arguments
+    cmd_version(args);
     return 0;
 }
 
