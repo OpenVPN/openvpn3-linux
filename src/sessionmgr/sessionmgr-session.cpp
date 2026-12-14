@@ -405,6 +405,8 @@ Session::Session(DBus::Connection::Ptr dbuscon,
                 glib2::Builder::Add(res, std::string{});
                 glib2::Builder::Add(res, static_cast<uint32_t>(0));
             }
+            g_variant_unref(r);
+
             return glib2::Builder::Finish(res);
         });
 
@@ -591,27 +593,44 @@ void Session::Connect()
 }
 
 
+// TODO(kadriane): embrace RAII when GDBus++ v4 is released
 bool Session::Authorize(DBus::Authz::Request::Ptr authzreq)
 {
     // Early sanity check to see if the backend VPN process is accessible or not
     if (be_prx && be_target)
     {
         // Check if the backend is still alive
+        GVariant *r = nullptr;
         try
         {
-            GVariant *r = be_prx->Call(be_target, "Ping", nullptr);
+            r = be_prx->Call(be_target, "Ping", nullptr);
             glib2::Utils::checkParams(__func__, r, "(b)");
-            if (!glib2::Value::Extract<bool>(r, 0))
+
+            auto response_ok = glib2::Value::Extract<bool>(r, 0);
+            g_variant_unref(r);
+
+            if (!response_ok)
             {
                 sig_session->LogCritical("Backend VPN did not respond correctly - {}",
                                          GetPath());
                 close_session(true);
                 throw DBus::Object::Method::Exception("Backend VPN process did not respond");
             }
-            g_variant_unref(r);
+        }
+        catch (const glib2::Utils::Exception &)
+        {
+            if (r)
+            {
+                g_variant_unref(r);
+            }
+            throw;
         }
         catch (const DBus::Proxy::Exception &excp)
         {
+            if (r)
+            {
+                g_variant_unref(r);
+            }
             sig_session->LogCritical("Backend VPN did not respond: {} - {}",
                                      excp.GetRawError(),
                                      GetPath());
