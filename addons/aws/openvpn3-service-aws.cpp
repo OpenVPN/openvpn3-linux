@@ -9,14 +9,14 @@
 
 #include "build-config.h"
 
-#include <iostream>
-#include <iomanip>
+#include <exception>
+#include <ostream>
+#include <set>
+#include <fmt/compile.h>
+#include <fmt/printf.h>
+#include <glib-unix.h>
 #include <gdbuspp/service.hpp>
 #include <gdbuspp/proxy/utils.hpp>
-#include <sstream>
-#include <exception>
-#include <set>
-#include <glib-unix.h>
 
 // Needs to be included before openvpn3-core library
 // It provides needed logging facility used by Core lib.
@@ -108,7 +108,7 @@ class AWSObject : public DBus::Object::Base
             throw DBus::Object::Exception("No role defined");
         }
 
-        log->LogInfo("Fetching credentials from role '" + config.role_name + "'");
+        log->LogInfo("Fetching credentials from role '{}'", config.role_name);
 
         auto route_context = prepare_route_context(config.role_name);
         AWS::Route::Info route_info{*route_context};
@@ -118,9 +118,8 @@ class AWSObject : public DBus::Object::Base
                                           false);
 
         // do we need to create routing table, fetch existing one by name or use default?
-        std::ostringstream msg;
-        msg << "Route table name: " << (config.route_table_name.empty() ? "<default>" : config.route_table_name);
-        log->LogInfo(msg.str());
+        log->LogInfo("Route table name: {}",
+                     (config.route_table_name.empty() ? "<default>" : config.route_table_name));
 
         if (!config.route_table_name.empty())
         {
@@ -139,7 +138,7 @@ class AWSObject : public DBus::Object::Base
             config.route_table_id = route_info.route_table_id;
         }
 
-        log->LogInfo("Running on instance " + route_context->instance_id() + ", route table " + config.route_table_id);
+        log->LogInfo("Running on instance {}, route table {}", route_context->instance_id(), config.route_table_id);
 
         subscr_mgr->Subscribe(signals_target, "NetworkChange", [this](DBus::Signals::Event::Ptr &event)
                               {
@@ -171,11 +170,11 @@ class AWSObject : public DBus::Object::Base
                                          route.first,
                                          route.second);
 
-                log->LogInfo("Removed route " + route.first);
+                log->LogInfo("Removed route {}", route.first);
             }
             catch (const std::exception &ex)
             {
-                log->LogError("Error removing route: " + std::string(ex.what()));
+                log->LogError("Error removing route: {}", std::string(ex.what()));
             }
         }
 
@@ -207,7 +206,7 @@ class AWSObject : public DBus::Object::Base
 
         try
         {
-            const std::string cidr = ev.details["subnet"] + "/" + ev.details["prefix_size"];
+            const std::string cidr = ev.details["subnet"].append("/").append(ev.details["prefix_size"]);
             const bool ipv6 = ev.details["ip_version"] == "6";
             auto route_context = prepare_route_context(config.role_name);
 
@@ -222,7 +221,7 @@ class AWSObject : public DBus::Object::Base
 
                 vpc_routes.emplace(cidr, ipv6);
 
-                log->LogInfo("Added route " + cidr);
+                log->LogInfo("Added route {}", cidr);
             }
             else
             {
@@ -237,12 +236,12 @@ class AWSObject : public DBus::Object::Base
                     vpc_routes.erase(it);
                 }
 
-                log->LogInfo("Removed route " + cidr);
+                log->LogInfo("Removed route {}", cidr);
             }
         }
         catch (const std::exception &ex)
         {
-            log->LogError("Error updating VPC routing: " + std::string(ex.what()));
+            log->LogError("Error updating VPC routing: {}", ex.what());
         }
     }
 
@@ -271,7 +270,7 @@ class AWSObject : public DBus::Object::Base
         }
         catch (const std::exception &ex)
         {
-            log->LogError("Error reading role name: " + std::string(ex.what()));
+            log->LogError("Error reading role name: {}", ex.what());
         }
 
         return config;
@@ -455,13 +454,14 @@ int main(int argc, char **argv)
     }
     catch (const LogServiceProxyException &excp)
     {
-        std::cout << "** ERROR ** " << excp.what() << std::endl;
-        std::cout << "            " << excp.debug_details() << std::endl;
+        fmt::print("** ERROR ** {}\n            {}\n",
+                   excp.what(),
+                   excp.debug_details());
         return 2;
     }
     catch (CommandException &excp)
     {
-        std::cout << cmd.GetCommand() << ": " << excp.what() << std::endl;
+        fmt::print("{}: {}\n", cmd.GetCommand(), excp.what());
         return 2;
     }
 }
