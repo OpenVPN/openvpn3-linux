@@ -116,7 +116,9 @@ class Handler
                                       "ProtocolLookup",
                                       glib2::Value::Create(enterprise_id));
 
-            return glib2::Value::Extract<std::string>(r, 0);
+            auto protocol = glib2::Value::Extract<std::string>(r, 0);
+            g_variant_unref(r);
+            return protocol;
         }
         catch (const DBus::Proxy::Exception &e)
         {
@@ -140,7 +142,10 @@ class Handler
                                       "RunChecks",
                                       glib2::Builder::Finish(args_builder));
 
-            return glib2::Value::Extract<std::string>(r, 0);
+            auto checks = glib2::Value::Extract<std::string>(r, 0);
+
+            g_variant_unref(r);
+            return checks;
         }
         catch (const DBus::Proxy::Exception &e)
         {
