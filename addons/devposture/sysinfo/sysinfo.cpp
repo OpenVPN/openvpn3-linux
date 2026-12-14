@@ -6,7 +6,7 @@
 //  Copyright (C) 2024-  Răzvan Cojocaru <razvan.cojocaru@openvpn.com>
 //
 
-#include "sysinfo.hpp"
+
 #include <chrono>
 #include <cerrno>
 #include <cstring>
@@ -20,6 +20,9 @@
 #include <fmt/compile.h>
 #include <fmt/format.h>
 
+#include "sysinfo.hpp"
+
+
 namespace {
 
 std::string search_os_release(const std::string &key, const std::string &contents)
@@ -28,7 +31,9 @@ std::string search_os_release(const std::string &key, const std::string &content
     std::smatch m;
 
     if (std::regex_search(contents, m, REG))
+    {
         return m[2];
+    }
 
     return {};
 }
@@ -55,7 +60,9 @@ SysInfo::SysInfo()
 
     // It's fine, we have uname() fallbacks.
     if (!oi)
+    {
         return;
+    }
 
     const std::string contents((std::istreambuf_iterator<char>(oi)),
                                std::istreambuf_iterator<char>());
@@ -66,7 +73,9 @@ SysInfo::SysInfo()
 
     std::string tentative_version = search_os_release("VERSION", contents);
     if (!tentative_version.empty())
+    {
         os_release.extra_version = tentative_version;
+    }
 }
 
 

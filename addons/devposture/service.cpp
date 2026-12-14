@@ -15,6 +15,7 @@
 #include <fmt/format.h>
 
 #include <openvpn/common/string.hpp>
+
 #include "constants.hpp"
 #include "modules/built-in.hpp"
 #include "modulehandler.hpp"
