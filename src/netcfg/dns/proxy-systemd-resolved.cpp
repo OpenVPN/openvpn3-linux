@@ -757,15 +757,16 @@ DBus::Object::Path Manager::GetLink(int32_t if_idx) const
     GVariant *res = proxy->Call(tgt_resolved,
                                 "GetLink",
                                 glib2::Value::Create(if_idx));
-    glib2::Utils::checkParams("GetLink", res, "(o)", 1);
     try
     {
+        glib2::Utils::checkParams("GetLink", res, "(o)", 1);
         auto link_path = glib2::Value::Extract<DBus::Object::Path>(res, 0);
         g_variant_unref(res);
         return link_path;
     }
     catch (const DBus::Exception &excp)
     {
+        g_variant_unref(res);
         throw Exception(fmt::format(
             FMT_COMPILE("Could not retrieve systemd-resolved path for if_index {}: {}"),
             if_idx,
