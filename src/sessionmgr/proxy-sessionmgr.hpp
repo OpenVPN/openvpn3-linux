@@ -579,9 +579,10 @@ class Session : public DBusRequiresQueueProxy
      */
     ConnectedToDetails GetConnectedToInfo() const
     {
+        GVariant *cd = nullptr;
         try
         {
-            GVariant *cd = proxy->GetPropertyGVariant(target, "connected_to");
+            cd = proxy->GetPropertyGVariant(target, "connected_to");
             glib2::Utils::checkParams(__func__, cd, "(ssu)");
             ConnectedToDetails ret{
                 glib2::Value::Extract<std::string>(cd, 0),
@@ -592,6 +593,10 @@ class Session : public DBusRequiresQueueProxy
         }
         catch (const DBus::Exception &)
         {
+            if (cd)
+            {
+                g_variant_unref(cd);
+            }
             throw SessionManager::Proxy::Exception("Connection details are not available");
         }
     }
@@ -837,6 +842,7 @@ class Manager
                                       glib2::Value::Create(interface));
             auto session_path = glib2::Value::Extract<DBus::Object::Path>(r, 0);
             g_variant_unref(r);
+
             if (session_path.empty())
             {
                 throw TunInterfaceException(fmt::format(
