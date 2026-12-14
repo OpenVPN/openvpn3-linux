@@ -9,6 +9,9 @@
 #pragma once
 
 #include <string>
+#include <fmt/compile.h>
+#include <fmt/format.h>
+
 
 namespace DevPosture {
 
@@ -32,13 +35,8 @@ struct SysInfo
         std::string extra_version;
     };
 
-    operator std::string() const
-    {
-        return "{\n { " + uname.sysname + ", " + uname.machine + ", " + uname.version
-               + ", " + uname.release + " },\n { " + os_release.version_id + ", "
-               + os_release.id + ", " + os_release.cpe + ", " + os_release.extra_version
-               + " }\n}";
-    }
+    std::string str() const;
+    operator std::string() const;
 
     Uname uname;
     OSRelease os_release;
@@ -48,10 +46,8 @@ struct DateTime
 {
     DateTime();
 
-    operator std::string() const
-    {
-        return "{ " + date + ", " + time + ", " + timezone + " }";
-    }
+    std::string str() const;
+    operator std::string() const;
 
     std::string date;
     std::string time;
@@ -59,3 +55,38 @@ struct DateTime
 };
 
 } // namespace DevPosture
+
+
+
+template <>
+struct fmt::formatter<DevPosture::SysInfo>
+{
+    constexpr auto parse(fmt::format_parse_context &ctx)
+    {
+        return ctx.begin();
+    }
+
+    template <typename FormatContext>
+    auto format(const DevPosture::SysInfo &si, FormatContext &ctx) const
+    {
+        std::string s = si.str();
+        return std::copy(s.begin(), s.end(), ctx.out());
+    }
+};
+
+
+template <>
+struct fmt::formatter<DevPosture::DateTime>
+{
+    constexpr auto parse(fmt::format_parse_context &ctx)
+    {
+        return ctx.begin();
+    }
+
+    template <typename FormatContext>
+    auto format(const DevPosture::DateTime &dt, FormatContext &ctx) const
+    {
+        std::string s = dt.str();
+        return std::copy(s.begin(), s.end(), ctx.out());
+    }
+};

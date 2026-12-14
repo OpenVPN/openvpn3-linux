@@ -8,16 +8,17 @@
 
 #include "sysinfo.hpp"
 #include <chrono>
+#include <cerrno>
 #include <cstring>
 #include <ctime>
-#include <errno.h>
 #include <fstream>
-#include <iomanip>
 #include <regex>
-#include <sstream>
-#include <streambuf>
 #include <stdexcept>
 #include <sys/utsname.h>
+
+#include <fmt/chrono.h>
+#include <fmt/compile.h>
+#include <fmt/format.h>
 
 namespace {
 
@@ -38,12 +39,14 @@ namespace DevPosture {
 
 SysInfo::SysInfo()
 {
-    using namespace std::string_literals;
-
     utsname un{};
 
     if (::uname(&un))
-        throw std::runtime_error("Failed to retrieve OS information: "s + strerror(errno));
+    {
+        throw std::runtime_error(fmt::format(
+            FMT_COMPILE("Failed to retrieve OS information: {}"),
+            strerror(errno)));
+    }
 
     uname = {un.sysname, un.machine, un.version, un.release};
     os_release.extra_version = un.release;
@@ -66,22 +69,55 @@ SysInfo::SysInfo()
         os_release.extra_version = tentative_version;
 }
 
+
+std::string SysInfo::str() const
+{
+    return fmt::format(FMT_COMPILE(
+                           "{{\n"
+                           " {{ '{}', '{}', '{}', '{}' }},\n"
+                           " {{ '{}', '{}', '{}', '{}' }}"
+                           "\n}}"),
+                       uname.sysname,
+                       uname.machine,
+                       uname.version,
+                       uname.release,
+                       os_release.version_id,
+                       os_release.id,
+                       os_release.cpe,
+                       os_release.extra_version);
+}
+
+
+SysInfo::operator std::string() const
+{
+    return str();
+}
+
+
 DateTime::DateTime()
 {
     auto now = std::chrono::system_clock::now();
     auto now_time_t = std::chrono::system_clock::to_time_t(now);
+    std::tm *local = std::localtime(&now_time_t);
 
-    std::stringstream ss;
-    ss << std::put_time(std::localtime(&now_time_t), "%F");
-    date = ss.str();
+    date = fmt::format(FMT_COMPILE("{:%F}"), *local);
+    time = fmt::format(FMT_COMPILE("{:%T}"), *local);
+    timezone = fmt::format(FMT_COMPILE("{:%z}"), *local);
+}
 
-    ss.str("");
-    ss << std::put_time(std::localtime(&now_time_t), "%T");
-    time = ss.str();
 
-    ss.str("");
-    ss << std::put_time(std::localtime(&now_time_t), "%z");
-    timezone = ss.str();
+
+std::string DateTime::str() const
+{
+    return fmt::format(FMT_COMPILE("{{ '{}', '{}', '{}' }}"),
+                       date,
+                       time,
+                       timezone);
+}
+
+DateTime::operator std::string() const
+{
+    return str();
 }
 
 } // namespace DevPosture

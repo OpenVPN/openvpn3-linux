@@ -8,9 +8,11 @@
 
 #include <chrono>
 #include <fstream>
-#include <iostream>
 #include <memory>
 #include <set>
+#include <fmt/chrono.h>
+#include <fmt/compile.h>
+#include <fmt/format.h>
 
 #include <openvpn/common/string.hpp>
 #include "constants.hpp"
@@ -93,9 +95,7 @@ void Handler::LoadProtocolProfiles(const std::string &profile_dir)
     }
     catch (const std::exception &e)
     {
-        using namespace std::string_literals;
-
-        signals_->LogError("Error parsing protocol profiles: "s + e.what());
+        signals_->LogError("Error parsing protocol profiles: {}", e.what());
     }
 }
 
@@ -153,11 +153,14 @@ void Handler::method_protocol_lookup(DBus::Object::Method::Arguments::Ptr args) 
 
     if (it == profiles_.end())
     {
-        const std::string err_msg = "ProtocolLookup(): Could not find the appcontrol_id for enterprise profile '"
-                                    + enterprise_profile + "'";
+        signals_->LogError("ProtocolLookup(): Could not find the appcontrol_id "
+                           "for enterprise profile '{}'",
+                           enterprise_profile);
 
-        signals_->LogError(err_msg);
-        throw DBus::Object::Method::Exception(err_msg);
+        throw DBus::Object::Method::Exception(fmt::format(
+            FMT_COMPILE("ProtocolLookup(): Could not find the "
+                        "appcontrol_id for enterprise profile '{}'"),
+            enterprise_profile));
     }
 
     retval = it->second["appcontrol_id"].asString();
@@ -185,7 +188,9 @@ void Handler::method_run_checks(DBus::Object::Method::Arguments::Ptr args) const
 
     if (!Json::parseFromStream(builder, instr, &request_json, &errors))
     {
-        throw DBus::Object::Method::Exception("devposture: invalid request JSON: " + request);
+        throw DBus::Object::Method::Exception(fmt::format(
+            FMT_COMPILE("devposture: invalid request JSON: {}"),
+            request));
     }
 
     std::string correlation_id;
@@ -285,40 +290,47 @@ void Handler::method_run_checks(DBus::Object::Method::Arguments::Ptr args) const
 
     if (!protocol_found || !version_matches || !ret_json)
     {
-        signals_->Debug("Could not handle dpc_request: " + request);
+        signals_->Debug("Could not handle dpc_request: {}", request);
     }
 
     if (!protocol_found)
     {
-        const std::string err_msg = "protocol '" + protocol
-                                    + "' not supported [correlation_id: "
-                                    + correlation_id + "]";
-
-        signals_->LogError("RunChecks(): " + err_msg);
-        throw DBus::Object::Method::Exception(err_msg);
+        signals_->LogError("RunChecks(): protocol '{}' not supported "
+                           "[correlation_id: {}]",
+                           protocol,
+                           correlation_id);
+        throw DBus::Object::Method::Exception(fmt::format(
+            FMT_COMPILE("protocol '{}' not supported [correlation_id: {}]"),
+            protocol,
+            correlation_id));
     }
 
     if (!version_matches)
     {
-        const std::string err_msg = "requested version '" + version
-                                    + "' not supported [correlation_id: "
-                                    + correlation_id + "]";
-
-        signals_->LogError("RunChecks(): " + err_msg);
-        throw DBus::Object::Method::Exception(err_msg);
+        signals_->LogError("RunChecks(): requested version '{}' not supported "
+                           "[correlation_id: {}]",
+                           version,
+                           correlation_id);
+        throw DBus::Object::Method::Exception(fmt::format(
+            FMT_COMPILE("requested version '{}' not supported [correlation_id: {}]"),
+            version,
+            correlation_id));
     }
 
     if (!ret_json)
     {
-        const std::string err_msg = "no supported checks found [correlation_id: "
-                                    + correlation_id + "]";
-
-        signals_->LogError("RunChecks(): " + err_msg);
-        throw DBus::Object::Method::Exception(err_msg);
+        signals_->LogError("RunChecks(): no supported checks found "
+                           "[correlation_id: {}]",
+                           correlation_id);
+        throw DBus::Object::Method::Exception(fmt::format(
+            FMT_COMPILE("no supported checks found [correlation_id: {}]"),
+            correlation_id));
     }
 
-    signals_->LogVerb2("RunChecks(\"" + protocol + "\", \"" + request + "\") -> \""
-                       + ret_string + "\"");
+    signals_->LogVerb2("RunChecks(\"{}\", \"{}\") -> \"{}\"",
+                       protocol,
+                       request,
+                       ret_string);
 
     args->SetMethodReturn(glib2::Value::Create(ret_string));
 }
@@ -336,12 +348,10 @@ std::string Handler::generate_timestamp()
 
     gmtime_r(&now_time_t, &utc_time);
 
-    std::stringstream ss;
-
-    ss << std::put_time(&utc_time, "%a %b %d %T.") << std::setfill('0')
-       << std::setw(3) << ms << std::put_time(&utc_time, " %Y");
-
-    return ss.str();
+    return fmt::format(FMT_COMPILE("{:%a %b %d %T}.{:03} {:%Y}"),
+                       utc_time,
+                       ms,
+                       utc_time);
 }
 
 
@@ -426,9 +436,10 @@ void Service::BusNameAcquired(const std::string &busname)
 
 void Service::BusNameLost(const std::string &busname)
 {
-    throw DBus::Service::Exception(
-        "openvpn3-service-devposture lost the '" + busname
-        + "' registration on the D-Bus");
+    throw DBus::Service::Exception(fmt::format(
+        FMT_COMPILE("openvpn3-service-devposture lost the '{}' "
+                    "registration on the D-Bus"),
+        busname));
 }
 
 } // end of namespace DevPosture

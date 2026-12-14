@@ -6,24 +6,25 @@
 //  Copyright (C) 2024-  Răzvan Cojocaru <razvan.cojocaru@openvpn.com>
 //
 
-#include <iostream>
-#include <sysinfo.hpp>
+#include <fmt/compile.h>
+#include <fmt/printf.h>
+
+#include "sysinfo.hpp"
+
 
 int main()
 {
     try
     {
         DevPosture::SysInfo info;
-        std::cout << "Platform:\n"
-                  << static_cast<std::string>(info) << "\n";
+        fmt::print(FMT_COMPILE("Platform:\n{}\n"), info);
 
         DevPosture::DateTime dt;
-        std::cout << "Date/time:\n"
-                  << static_cast<std::string>(dt) << "\n";
+        fmt::print(FMT_COMPILE("Date/time:\n{}\n"), dt);
     }
     catch (const std::exception &e)
     {
-        std::cerr << "Exception caught: " << e.what() << "\n";
+        fmt::print(stderr, FMT_COMPILE("Exception caught: {}\n"), e.what());
         return 1;
     }
 }

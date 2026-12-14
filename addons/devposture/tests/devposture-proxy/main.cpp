@@ -7,8 +7,10 @@
 //
 
 #include <ctime>
-#include <iostream>
+#include <fmt/compile.h>
+#include <fmt/printf.h>
 #include <json/json.h>
+
 #include "src/client/proxy-devposture.hpp"
 #include "src/common/cmdargparser.hpp"
 #include "src/dbus/path.hpp"
@@ -47,12 +49,8 @@ int devposture_proxy(ParsedArgs::Ptr args)
         // List just the registered modules
         if ("list-modules" == mode)
         {
-            std::cout << "*** Registered modules:\n";
-
-            for (const auto &m : proxy->GetRegisteredModules())
-            {
-                std::cout << m << "\n";
-            }
+            fmt::print(FMT_COMPILE("*** Registered modules:\n{}\n"),
+                       fmt::join(proxy->GetRegisteredModules(), "\n"));
             return 0;
         }
 
@@ -71,11 +69,10 @@ int devposture_proxy(ParsedArgs::Ptr args)
             request_content["ver"] = "1.0";
             request_content["correlation_id"] = generate_path_uuid("", '-');
 
-            std::time_t t = std::time(nullptr);
-            std::tm tm = *std::localtime(&t);
-            std::ostringstream tstamp;
-            tstamp << std::put_time(&tm, "%c %Z");
-            request_content["timestamp"] = tstamp.str();
+            auto now = std::chrono::system_clock::now();
+            auto now_time_t = std::chrono::system_clock::to_time_t(now);
+            std::tm *local = std::localtime(&now_time_t);
+            request_content["timestamp"] = fmt::format(FMT_COMPILE("{:%c} {:%Z}"), *local, *local);
 
             // Add the checks requested
             for (uint32_t i = 0; i < args->GetValueLen("test"); i++)
@@ -98,8 +95,8 @@ int devposture_proxy(ParsedArgs::Ptr args)
 
                 std::string profile = args->GetValue("enterprise-profile", 0);
                 protocol = proxy->ProtocolLookup(profile);
-                std::cout << "*** ProtocolLookup(\"" + profile + "\"): "
-                          << protocol << std::endl;
+                fmt::print(FMT_COMPILE("*** ProtocolLookup('{}'): {}\n"), profile, protocol);
+
                 auto alias_split = protocol.find(":");
                 if (alias_split != std::string::npos)
                 {
@@ -114,16 +111,17 @@ int devposture_proxy(ParsedArgs::Ptr args)
             }
 
             // Run the DPC checks
-            std::cout << "\n*** Using DPC protocol '" << protocol << "'" << std::endl;
-            std::cout << "*** RunChecks(\"" << protocol << "\", \""
-                      << dpc_req_str << "\"): " << std::endl
-                      << proxy->RunChecks(protocol, dpc_req_str) << "\n";
+            fmt::print(FMT_COMPILE("*** Using DPC protocol '{}'\n*** RunChecks('{}, '{}'):\n{}\n"),
+                       protocol,
+                       protocol,
+                       dpc_req_str,
+                       proxy->RunChecks(protocol, dpc_req_str));
             return 0;
         }
     }
     catch (const std::exception &e)
     {
-        std::cerr << "Exception caught: " << e.what() << "\n";
+        fmt::print(stderr, FMT_COMPILE("Exception caught: {}\n"), e.what());
         return 1;
     }
     return 0;
@@ -160,8 +158,9 @@ int main(int argc, char **argv)
     }
     catch (const CommandException &excp)
     {
-        std::cout << simple_basename(argv[0])
-                  << ": ** ERROR **  " << excp.what() << std::endl;
+        fmt::print(FMT_COMPILE("{}: ** ERROR **  {}\n"),
+                   simple_basename(argv[0]),
+                   excp.what());
         return 2;
     }
 }

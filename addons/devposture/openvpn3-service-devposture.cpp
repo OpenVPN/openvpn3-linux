@@ -8,9 +8,10 @@
 
 #include "build-config.h"
 
+#include <fmt/compile.h>
+#include <fmt/format.h>
 #include <gdbuspp/connection.hpp>
 #include <gdbuspp/service.hpp>
-#include <iostream>
 
 #include <common/cmdargparser.hpp>
 #include <dbus/constants.hpp>
@@ -23,7 +24,7 @@
 
 int devposture_main(ParsedArgs::Ptr args)
 {
-    std::cout << get_program_version(args->GetArgv0()) << std::endl;
+    fmt::print(FMT_COMPILE("{}\n"), get_program_version(args->GetArgv0()));
 
     if (!args->Present("profile-dir"))
     {
@@ -132,19 +133,23 @@ int main(int argc, char **argv)
     }
     catch (const LogServiceProxyException &excp)
     {
-        std::cerr << "** ERROR ** " << excp.what();
-        std::cerr << "\n            " << excp.debug_details() << "\n";
+        fmt::print(stderr,
+                   FMT_COMPILE("** ERROR ** {}\n            {}\n"),
+                   excp.what(),
+                   excp.debug_details());
         return 2;
     }
     catch (const CommandException &excp)
     {
-        std::cerr << excp.getCommand()
-                  << ": ** ERROR ** " << excp.what() << "\n";
+        fmt::print(stderr,
+                   FMT_COMPILE("{}: ** ERROR ** {}\n"),
+                   excp.getCommand(),
+                   excp.what());
         return 2;
     }
-    catch (const std::exception &e)
+    catch (const std::exception &excp)
     {
-        std::cerr << e.what() << "\n";
+        fmt::print(stderr, FMT_COMPILE("{}\n"), excp.what());
         return 2;
     }
 }
