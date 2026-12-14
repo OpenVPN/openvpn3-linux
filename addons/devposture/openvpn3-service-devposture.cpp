@@ -6,6 +6,8 @@
 //  Copyright (C) 2024-  Răzvan Cojocaru <razvan.cojocaru@openvpn.com>
 //
 
+#include "build-config.h"
+
 #include <gdbuspp/connection.hpp>
 #include <gdbuspp/service.hpp>
 #include <iostream>
@@ -77,7 +79,10 @@ int devposture_main(ParsedArgs::Ptr args)
     }
 
 
-    auto dbuscon = DBus::Connection::Create(DBus::BusType::SYSTEM);
+    DBus::BusType bus = (args->Present("use-session-bus")
+                             ? DBus::BusType::SESSION
+                             : DBus::BusType::SYSTEM);
+    auto dbuscon = DBus::Connection::Create(bus);
     auto devposture_service = DBus::Service::Create<DevPosture::Service>(dbuscon, logwr, log_level);
     devposture_service->LoadProtocolProfiles(args->GetValue("profile-dir", 0));
 
@@ -92,6 +97,10 @@ int main(int argc, char **argv)
 {
     SingleCommand argparser(argv[0], "OpenVPN 3 Device Posture", devposture_main);
     argparser.AddVersionOption();
+#ifdef OPENVPN_DEBUG
+    argparser.AddOption("use-session-bus",
+                        "Debug: Starts the configmgr service on the session bus");
+#endif
     argparser.AddOption("log-level",
                         "LOG-LEVEL",
                         true,

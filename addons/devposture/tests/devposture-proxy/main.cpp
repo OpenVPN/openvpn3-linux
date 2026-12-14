@@ -38,7 +38,10 @@ int devposture_proxy(ParsedArgs::Ptr args)
     drop_root();
     try
     {
-        auto connection = DBus::Connection::Create(DBus::BusType::SYSTEM);
+        DBus::BusType bus = (args->Present("use-session-bus")
+                                 ? DBus::BusType::SESSION
+                                 : DBus::BusType::SYSTEM);
+        auto connection = DBus::Connection::Create(bus);
         auto proxy = DevPosture::Proxy::Handler::Create(connection);
 
         // List just the registered modules
@@ -133,6 +136,10 @@ int main(int argc, char **argv)
     cmd.reset(new SingleCommand("devposture-proxy",
                                 "Test program for Device Posture Checks",
                                 devposture_proxy));
+#ifdef OPENVPN_DEBUG
+    cmd->AddOption("use-session-bus",
+                   "Debug: Starts the configmgr service on the session bus");
+#endif
     cmd->AddOption("list-modules",
                    "List available device posture check modules");
     cmd->AddOption("enterprise-profile",
