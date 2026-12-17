@@ -259,6 +259,7 @@ void NewTunnelQueue::process_registration(DBus::Signals::Event::Ptr event)
             // The VPN client process responds with the configuration name
             // it has been requested to use
             auto config_name = glib2::Value::Extract<std::string>(reg, 0);
+            g_variant_unref(reg);
 
             // Update the session object with the config name; this is
             // static for this session object after this point
