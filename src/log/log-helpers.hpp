@@ -16,7 +16,13 @@
 #include <fmt/compile.h>
 #include <fmt/format.h>
 #include <fmt/ostream.h>
+
+// Optional; Defined in glib-2.0/glib/gvariant.h and indirectly
+// imported if GDBus++ headers are already included.  Without them
+// D-Bus related helper functions are unavailable
+#ifdef G_VARIANT_PARSE_ERROR
 #include <gdbuspp/glib2/utils.hpp>
+#endif
 
 
 class LogException : public std::exception
@@ -72,6 +78,7 @@ const std::array<const std::string, LogGroupCount> LogGroup_str = {
      "Network Configuration",
      "External Service"}};
 
+#ifdef G_VARIANT_PARSE_ERROR // Optional; only available if GDBus++/glib headers are included
 template <>
 inline const char *glib2::DataType::DBus<LogGroup>() noexcept
 {
@@ -89,6 +96,7 @@ inline LogGroup glib2::Value::Extract<LogGroup>(GVariant *v, int elm) noexcept
 {
     return static_cast<LogGroup>(glib2::Value::Extract<uint32_t>(v, elm));
 }
+#endif // G_VARIANT_PARSE_ERROR
 
 template <>
 struct fmt::formatter<LogGroup> : fmt::ostream_formatter
@@ -110,6 +118,7 @@ enum class LogCategory : uint8_t
 };
 
 
+#ifdef G_VARIANT_PARSE_ERROR // Optional; only available if GDBus++/glib headers are included
 template <>
 inline const char *glib2::DataType::DBus<LogCategory>() noexcept
 {
@@ -127,6 +136,7 @@ inline LogCategory glib2::Value::Extract<LogCategory>(GVariant *v, int elm) noex
 {
     return static_cast<LogCategory>(glib2::Value::Extract<uint32_t>(v, elm));
 }
+#endif // G_VARIANT_PARSE_ERROR
 
 template <>
 struct fmt::formatter<LogCategory> : fmt::ostream_formatter
