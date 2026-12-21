@@ -984,7 +984,7 @@ int Commands::ProcessCommandLine(int argc, char **argv)
         }
     }
 
-    fmt::print(FMT_COMPILE("{}: Unknown command {:?}\n"), argv[0], cmd);
+    fmt::print(FMT_COMPILE("{}: Unknown command '{}'\n"), argv[0], cmd);
     return 1;
 }
 

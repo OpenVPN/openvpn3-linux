@@ -74,8 +74,8 @@ class RequiresQueueDebug : public RequiresQueue
                                            "         Key: {}\n"
                                            "        Type: [{}] {:s}\n"
                                            "       Group: [{}] {:s}\n"
-                                           "       Value: {:?}\n"
-                                           " Description: {:?}\n"
+                                           "       Value: '{}'\n"
+                                           " Description: '{}'\n"
                                            "Hidden input: {}\n"
                                            "    Provided: {}\n"
                                            "-----------------------------------------------------\n"),
@@ -271,7 +271,7 @@ class ReqQueueMain : public DBus::Object::Base
             if ((slot.provided && match_val != slot.value))
             {
                 result = false;
-                std::string err = fmt::format(FMT_COMPILE("FAILED: [{}] name={:?}, value={:?}, expected={:?}\n"),
+                std::string err = fmt::format(FMT_COMPILE("FAILED: [{}] name='{}', value='{}', expected='{}'\n"),
                                               slot.id,
                                               slot.name,
                                               slot.value,
@@ -282,7 +282,7 @@ class ReqQueueMain : public DBus::Object::Base
             else if (!slot.provided)
             {
                 result = false;
-                std::string err = fmt::format(FMT_COMPILE("FAILED: [{}] name={:?} -- not provided\n"),
+                std::string err = fmt::format(FMT_COMPILE("FAILED: [{}] name='{}' -- not provided\n"),
                                               slot.id,
                                               slot.name);
                 fmt::print(log, FMT_COMPILE("{}"), err);
@@ -291,7 +291,7 @@ class ReqQueueMain : public DBus::Object::Base
             else
             {
                 fmt::print(log,
-                           FMT_COMPILE("Passed: [{}] name={:?}, value={:?}\n"),
+                           FMT_COMPILE("Passed: [{}] name='{}', value='{}'\n"),
                            slot.id,
                            slot.name,
                            slot.value);
@@ -317,7 +317,7 @@ class ReqQueueService : public DBus::Service
 
     void BusNameLost(const std::string &busname) override
     {
-        fmt::print(stderr, FMT_COMPILE("Lost the bus name: {:?}\n"), busname);
+        fmt::print(stderr, FMT_COMPILE("Lost the bus name: '{}'\n"), busname);
         DBus::Service::Stop();
     }
 };
@@ -371,14 +371,14 @@ void selftest(FILE *log)
                 if (chk_value != gen_value)
                 {
                     throw std::runtime_error(fmt::format(
-                        FMT_COMPILE("Failed comparing generated value {:?} with retrieved value {:?}"),
+                        FMT_COMPILE("Failed comparing generated value '{}' with retrieved value '{}'"),
                         gen_value,
                         chk_value));
                 }
                 else
                 {
                     fmt::print(log,
-                               FMT_COMPILE("{}, {}, {} check.  Value: {:?}\n"),
+                               FMT_COMPILE("{}, {}, {} check.  Value: '{}'\n"),
                                ti,
                                gi,
                                id,
@@ -388,12 +388,12 @@ void selftest(FILE *log)
         }
 
         // Check retrieving values via variable names
-        fmt::print(log, FMT_COMPILE("GetResponse('pk_passphrase') = {:?}\n"
-                                    "GetResponse('username') = {:?}\n"
-                                    "GetResponse('password') = {:?}\n"
-                                    "GetResponse('dynamic_challenge') = {:?}\n"
-                                    "GetResponse('static_challenge') = {:?}\n"
-                                    "GetResponse('auth_pending') = {:?}\n"),
+        fmt::print(log, FMT_COMPILE("GetResponse('pk_passphrase') = '{}'\n"
+                                    "GetResponse('username') = '{}'\n"
+                                    "GetResponse('password') = '{}'\n"
+                                    "GetResponse('dynamic_challenge') = '{}'\n"
+                                    "GetResponse('static_challenge') = '{}'\n"
+                                    "GetResponse('auth_pending') = '{}'\n"),
                    queue->GetResponse(ClientAttentionType::CREDENTIALS, ClientAttentionGroup::PK_PASSPHRASE, "pk_passphrase"),
                    queue->GetResponse(ClientAttentionType::CREDENTIALS, ClientAttentionGroup::USER_PASSWORD, "username"),
                    queue->GetResponse(ClientAttentionType::CREDENTIALS, ClientAttentionGroup::USER_PASSWORD, "password"),

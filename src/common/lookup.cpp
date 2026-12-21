@@ -109,7 +109,7 @@ uid_t lookup_uid(std::string username)
     else
     {
         free(buf);
-        throw LookupException("User {:?} not found'", username);
+        throw LookupException("User '{}' not found", username);
     }
     free(buf);
     return ret;
@@ -164,7 +164,7 @@ gid_t lookup_gid(const std::string &groupname)
     else
     {
         free(buf);
-        throw LookupException("Group {:?} not found", groupname);
+        throw LookupException("Group '{}' not found", groupname);
     }
 
     free(buf);

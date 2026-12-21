@@ -71,7 +71,7 @@ Configuration::Configuration(DBus::Connection::Ptr dbuscon,
     options_.parse_meta_from_config(cfgcontent, "OVPN_ACCESS_SERVER", &limits);
     validate_profile();
 
-    signals_->LogInfo("Parsed {}{}{} configuration {:?}, owner: {}",
+    signals_->LogInfo("Parsed {}{}{} configuration '{}', owner: {}",
                       (persistent ? " persistent" : ""),
                       (persistent && single_use ? "," : ""),
                       (single_use ? " single-use" : ""),
@@ -847,7 +847,7 @@ void Configuration::method_set_override(DBus::Object::Method::Arguments::Ptr arg
 
     const std::string caller = args->GetCallerBusName();
 
-    signals_->LogInfo("Setting configuration override {:?} to {:?} by UID {}",
+    signals_->LogInfo("Setting configuration override '{}' to '{}' by UID {}",
                       name,
                       new_value,
                       creds_qry_->GetUID(caller));
@@ -865,14 +865,14 @@ void Configuration::method_unset_override(DBus::Object::Method::Arguments::Ptr a
     {
         const std::string caller = args->GetCallerBusName();
 
-        signals_->LogInfo("Unset configuration override {:?} by UID {}",
+        signals_->LogInfo("Unset configuration override '{}' by UID {}",
                           name,
                           creds_qry_->GetUID(caller));
     }
     else
     {
         throw DBus::Object::Method::Exception(fmt::format(
-            FMT_COMPILE("Override {:?} has not been set"), name));
+            FMT_COMPILE("Override '{}' has not been set"), name));
     }
 
     update_persistent_file();
@@ -956,7 +956,7 @@ Override Configuration::set_override(const std::string &key, GVariant *value)
     if (!o)
     {
         throw DBus::Object::Method::Exception(fmt::format(
-            FMT_COMPILE("Invalid override key {:?}"), key));
+            FMT_COMPILE("Invalid override key '{}'"), key));
     }
 
     // Ensure that a previous override value is removed
@@ -969,7 +969,7 @@ Override Configuration::set_override(const std::string &key, GVariant *value)
         if (!std::holds_alternative<std::string>(o->value))
         {
             throw DBus::Object::Method::Exception(fmt::format(
-                FMT_COMPILE("(SetOverride) Invalid override data type for {:?}: {}"),
+                FMT_COMPILE("(SetOverride) Invalid override data type for '{}': {}"),
                 key,
                 g_type));
         }
@@ -982,7 +982,7 @@ Override Configuration::set_override(const std::string &key, GVariant *value)
         if (!std::holds_alternative<bool>(o->value))
         {
             throw DBus::Object::Method::Exception(fmt::format(
-                FMT_COMPILE("(SetOverride) Invalid override data type for {:?}: {}"),
+                FMT_COMPILE("(SetOverride) Invalid override data type for '{}': {}"),
                 key,
                 g_type));
         }

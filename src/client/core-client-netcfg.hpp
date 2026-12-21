@@ -427,7 +427,7 @@ class NetCfgTunBuilder : public T
 
     bool tun_builder_set_session_name(const std::string &name) override
     {
-        signals->LogVerb2("Session name: {:?}", name);
+        signals->LogVerb2("Session name: '{}'", name);
         session_name = name;
         return true;
     }

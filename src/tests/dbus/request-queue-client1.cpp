@@ -134,7 +134,7 @@ int main(int argc, char **argv)
                     uint32_t val_id = reqdata.id + chkval;
                     reqdata.value = fmt::format(FMT_COMPILE("generated-data_{}_{}"), reqdata.name, val_id);
                     queue.ProvideResponse(reqdata);
-                    fmt::print(FMT_COMPILE("Provided: {:?} = {:?}\n"), reqdata.name, reqdata.value);
+                    fmt::print(FMT_COMPILE("Provided: '{}' = '{}'\n"), reqdata.name, reqdata.value);
                 }
                 catch (const DBus::Exception &excp)
                 {

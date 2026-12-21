@@ -97,7 +97,7 @@ struct fmt::formatter<Events::AttentionReq> : fmt::formatter<std::string_view>
         if (print_num)
         {
             return fmt::format_to(ctx.out(),
-                                  FMT_COMPILE("AttentionReq({}, {}): {:?}"),
+                                  FMT_COMPILE("AttentionReq({}, {}): '{}'"),
                                   ev.type,
                                   ev.group,
                                   ev.message);

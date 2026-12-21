@@ -664,7 +664,7 @@ class OpenVPN3ConfigurationProxy
         catch (const DBus::Exception &excp)
         {
             throw CfgMgrProxyException(fmt::format(
-                FMT_COMPILE("{}, tag value: {:?}"), excp.GetRawError(), tag));
+                FMT_COMPILE("{}, tag value: '{}'"), excp.GetRawError(), tag));
         }
     }
 
@@ -695,7 +695,7 @@ class OpenVPN3ConfigurationProxy
         catch (const DBus::Exception &excp)
         {
             throw CfgMgrProxyException(fmt::format(
-                FMT_COMPILE("{}, tag value: {:?}"), excp.GetRawError(), tag));
+                FMT_COMPILE("{}, tag value: '{}'"), excp.GetRawError(), tag));
         }
     }
 

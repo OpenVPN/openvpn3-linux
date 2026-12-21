@@ -207,7 +207,7 @@ class OptionNotFound : public CommandArgBaseException
     }
 
     OptionNotFound(const std::string &key) noexcept
-        : CommandArgBaseException("Option {:?} was not found", key)
+        : CommandArgBaseException("Option '{}' was not found", key)
     {
     }
 };
@@ -216,7 +216,7 @@ class OptionNotPresent : public CommandArgBaseException
 {
   public:
     OptionNotPresent(const std::string &key) noexcept
-        : CommandArgBaseException("Option {:?} value is not present", key)
+        : CommandArgBaseException("Option '{}' value is not present", key)
     {
     }
 };
@@ -257,7 +257,7 @@ class ExclusiveOptionError : public CommandArgBaseException
                                          return (o == opt);
                                      }));
             return fmt::format(
-                FMT_COMPILE("Option {:?} cannot be combined with: {}"),
+                FMT_COMPILE("Option '{}' cannot be combined with: {}"),
                 opt,
                 fmt::join(grp, ", "));
         }

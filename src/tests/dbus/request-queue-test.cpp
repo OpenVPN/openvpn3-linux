@@ -149,7 +149,7 @@ int main(int argc, char **argv)
                     }
 
                     queue.ProvideResponse(reqdata);
-                    // fmt::print(FMT_COMPILE("Provided: {:?} = {:?}\n"), reqdata.name, reqdata.value);
+                    // fmt::print(FMT_COMPILE("Provided: '{}' = '{}'\n"), reqdata.name, reqdata.value);
                 }
                 catch (const DBus::Exception &excp)
                 {

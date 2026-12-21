@@ -338,7 +338,7 @@ class CoreVPNClient : public CLIENTBASECLASS
         evntcount++;
 
 #ifdef DEBUG_CORE_EVENTS
-        signals->Debug_wnl("EVENT [{}][name={:?}]: {}",
+        signals->Debug_wnl("EVENT [{}][name='{}']: {}",
                            evntcount,
                            ev.name,
                            ev.info);
@@ -475,7 +475,7 @@ class CoreVPNClient : public CLIENTBASECLASS
                 {
                     run_status = StatusMinor::CONN_AUTH_FAILED;
                     signals->LogError("Failed to decode AUTH_PENDING request");
-                    signals->Debug("AUTH_PENDING ERROR: name={:?}, info={:?}", ev.name, ev.info);
+                    signals->Debug("AUTH_PENDING ERROR: name='{}', info='{}'", ev.name, ev.info);
                     signals->StatusChange(StatusMajor::CONNECTION,
                                           run_status,
                                           "Failed to decode authentication request from server");

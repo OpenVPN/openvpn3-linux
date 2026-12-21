@@ -949,11 +949,11 @@ class BackendClientObject : public DBus::Object::Base
                     throw ClientException("Credentials error: {}", cred_res.message);
                 }
 
-                signal->LogVerb1("Username/password provided successfully for {:?}",
+                signal->LogVerb1("Username/password provided successfully for '{}'",
                                  (creds.username.empty() ? creds.http_proxy_user : creds.username));
                 if (!creds.response.empty())
                 {
-                    signal->LogVerb1("Dynamic challenge provided successfully for {:?}",
+                    signal->LogVerb1("Dynamic challenge provided successfully for '{}'",
                                      creds.username);
                 }
             }
@@ -1153,7 +1153,7 @@ class BackendClientObject : public DBus::Object::Base
         if (cfgeval.error)
         {
             std::string statusmsg = fmt::format(
-                FMT_COMPILE("config_path={}, eval_message={:?}"),
+                FMT_COMPILE("config_path={}, eval_message='{}'"),
                 configpath,
                 cfgeval.message);
             signal->LogError("Failed to parse configuration: {}", cfgeval.message);
@@ -1409,12 +1409,12 @@ class BackendClientObject : public DBus::Object::Base
             if (valid_override)
             {
                 std::string msg = fmt::format(
-                    FMT_COMPILE("Configuration override {:?} "),
+                    FMT_COMPILE("Configuration override '{}' "),
                     override.key);
 
                 if (std::holds_alternative<std::string>(override.value))
                 {
-                    msg.append(fmt::format(FMT_COMPILE("set to {:?}"), std::get<std::string>(override.value)));
+                    msg.append(fmt::format(FMT_COMPILE("set to '{}'"), std::get<std::string>(override.value)));
                 }
                 else
                 {
@@ -1533,7 +1533,7 @@ class ClientService : public DBus::Service
         signal->LogVerb2("Backend client process started as pid {} daemonized as pid {}",
                          start_pid,
                          getpid());
-        signal->Debug("BackendClientDBus registered on {:?}: {}",
+        signal->Debug("BackendClientDBus registered on '{}': {}",
                       busname,
                       be_obj->GetPath());
         be_obj->RegisterClient(busname);
@@ -1543,7 +1543,7 @@ class ClientService : public DBus::Service
     void BusNameLost(const std::string &busname) override
     {
         throw DBus::Service::Exception(fmt::format(
-            FMT_COMPILE("openvpn3-service-client lost the {:?} registration on the D-Bus"),
+            FMT_COMPILE("openvpn3-service-client lost the '{}' registration on the D-Bus"),
             busname));
     };
 

@@ -217,7 +217,7 @@ std::string MachineID::generate_machine_id(const std::string &fname) noexcept
     if (machineid.fail())
     {
         errormsg = fmt::format(
-            FMT_COMPILE("Could not save the auto-generated machine-id to {:?}"),
+            FMT_COMPILE("Could not save the auto-generated machine-id to '{}'"),
             fname);
     }
 

@@ -228,7 +228,7 @@ class Configuration : public DBus::Object::Base
         if (!vo)
         {
             throw DBus::Object::Method::Exception(
-                fmt::format(FMT_COMPILE("Invalid override key {:?}"), key));
+                fmt::format(FMT_COMPILE("Invalid override key '{}'"), key));
         }
 
         // Ensure that a previous override value is removed.
@@ -281,7 +281,7 @@ class Configuration : public DBus::Object::Base
                 std::ostringstream val;
                 val << property_var;
 
-                signals_->LogVerb2("{} - Property {:?} changed to {:?}",
+                signals_->LogVerb2("{} - Property '{}' changed to '{}'",
                                    GetPath(),
                                    prop.GetName(),
                                    val.str());

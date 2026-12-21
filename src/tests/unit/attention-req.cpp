@@ -43,7 +43,7 @@ std::string test_empty(const Events::AttentionReq &ev, const bool expect)
     if (expect != r)
     {
         return fmt::format(
-            FMT_COMPILE("test_empty() - Member check: ({}, {}, {:?}), message.size={}) is {} [expected: {}]"),
+            FMT_COMPILE("test_empty() - Member check: ({}, {}, '{}'), message.size={}) is {} [expected: {}]"),
             ev.type,
             ev.group,
             ev.message,
